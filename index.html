@@ -3370,5 +3370,76 @@ ${F} پیوست این ایمیل است؛ فایل دانلودشده را به
 </script>
   <script data-metaai-external-links="1">(function(){function m(a){var h=a.getAttribute("href");if(!h)return;try{var u=new URL(h,document.baseURI);if(((u.protocol==="http:"||u.protocol==="https:")&&u.host!==location.host)||u.protocol==="mailto:"||u.protocol==="tel:"||u.protocol==="sms:"){a.target="_blank";a.rel="noopener noreferrer";}}catch(e){}}function s(){document.querySelectorAll("a[href]").forEach(m);}if(document.readyState!=="loading"){s();}else{document.addEventListener("DOMContentLoaded",s);}document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a){m(a);}},true);})();</script>
   <script type="application/json" data-clippy-inline-media-manifest="1">{"version":1,"slots":[]}</script>
+
+<script>
+(function(){
+var photos=[];try{photos=JSON.parse(sessionStorage.getItem('dy-photos')||'[]')}catch(e){}
+function save(){try{sessionStorage.setItem('dy-photos',JSON.stringify(photos))}catch(e){}}
+function strip(){
+ var old=document.getElementById('dy-strip');if(old)old.remove();
+ if(!photos.length)return;
+ var d=document.createElement('div');d.id='dy-strip';
+ d.style.cssText='position:fixed;left:10px;right:10px;bottom:118px;z-index:99998;display:flex;gap:8px;overflow-x:auto;background:rgba(4,26,77,.92);border:2px solid rgba(56,189,248,.8);border-radius:14px;padding:8px;direction:rtl';
+ photos.forEach(function(src,i){
+  var w=document.createElement('div');w.style.cssText='position:relative;flex:0 0 auto';
+  var im=document.createElement('img');im.src=src;im.style.cssText='width:64px;height:64px;object-fit:cover;border-radius:10px;display:block';
+  var x=document.createElement('button');x.textContent='✕';x.style.cssText='position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;border:none;background:#e11d48;color:#fff;font-weight:900';
+  x.onclick=function(){photos.splice(i,1);save();strip()};
+  w.appendChild(im);w.appendChild(x);d.appendChild(w);
+ });
+ var t=document.createElement('div');t.textContent='عکس‌های پیوست: '+photos.length;t.style.cssText='color:#fff;font-weight:800;align-self:center;white-space:nowrap;font-family:inherit';
+ d.appendChild(t);document.body.appendChild(d);
+}
+function addFile(f){
+ if(!f)return;
+ var img=new Image(),url=URL.createObjectURL(f);
+ img.onload=function(){
+  var sc=Math.min(1,900/Math.max(img.width,img.height));
+  var c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  photos.push(c.toDataURL('image/jpeg',.82));save();strip();URL.revokeObjectURL(url);
+ };
+ img.src=url;
+}
+function pick(capture){
+ var inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+ if(capture)inp.setAttribute('capture','environment');
+ inp.style.display='none';document.body.appendChild(inp);
+ inp.onchange=function(){addFile(inp.files&&inp.files[0]);inp.remove()};
+ inp.click();
+}
+function chooser(){
+ var o=document.createElement('div');
+ o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(2,10,35,.72);display:flex;align-items:flex-end;justify-content:center;direction:rtl';
+ var box=document.createElement('div');
+ box.style.cssText='width:92%;max-width:420px;margin-bottom:26px;background:linear-gradient(180deg,#0b3a8f,#041a4d);border:2px solid rgba(56,189,248,.9);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;font-family:inherit';
+ function btn(txt,cap){
+  var b=document.createElement('button');b.textContent=txt;
+  b.style.cssText='padding:16px;border-radius:14px;border:2px solid rgba(125,211,252,.9);background:linear-gradient(180deg,#38bdf8,#0369a1);color:#fff;font-size:18px;font-weight:900;font-family:inherit';
+  b.onclick=function(){o.remove();pick(cap)};return b;
+ }
+ var cancel=document.createElement('button');cancel.textContent='انصراف';
+ cancel.style.cssText='padding:12px;border-radius:14px;border:2px solid rgba(148,163,184,.7);background:transparent;color:#e2e8f0;font-size:16px;font-weight:800;font-family:inherit';
+ cancel.onclick=function(){o.remove()};
+ box.appendChild(btn('📷 عکس گرفتن با دوربین',true));
+ box.appendChild(btn('🖼 انتخاب از گالری',false));
+ box.appendChild(cancel);o.appendChild(box);
+ o.onclick=function(e){if(e.target===o)o.remove()};
+ document.body.appendChild(o);
+}
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('button[aria-label="افزودن عکس یا فیلم و ویس"]');
+ if(b){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();chooser();}
+},true);
+new MutationObserver(function(){
+ document.querySelectorAll('div,p,span').forEach(function(el){
+  if(el.children.length===0&&el.textContent&&el.textContent.indexOf('هنوز در دسترس نیست')>-1){
+   el.textContent='برای افزودن عکس، دکمه دوربین کنار کادرها را بزنید.';
+  }
+ });
+}).observe(document.documentElement,{childList:true,subtree:true});
+window.addEventListener('load',strip);
+})();
+</script>
 </body>
 </html>
