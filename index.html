@@ -4381,8 +4381,7 @@ function openLive(mode0){
  m.querySelector('#dy-live-close').onclick=close;
  const zoomInput=m.querySelector('#dy-zoom'),zoomVal=m.querySelector('#dy-zoom-val');
  async function applyZoom(){zoomVal.textContent=zoom.toFixed(1).replace('.0','')+'x';zoomInput.value=zoom;
-  const track=stream&&stream.getVideoTracks()[0];
-  const caps=track&&track.getCapabilities?track.getCapabilities():{};
+  const track=stream&&stream.getVideoTracks()[0];const caps=track&&track.getCapabilities?track.getCapabilities():{};
   if(caps.zoom){optical=true;vid.style.transform='';
    try{await track.applyConstraints({advanced:[{zoom:Math.min(Math.max(zoom,caps.zoom.min),caps.zoom.max)}]});}catch(e){}}
   else{optical=false;vid.style.transform='scale('+zoom+')';}}
@@ -4427,10 +4426,10 @@ function openCamera(){mk('galleryInput','image/*,video/*','');
  let m=document.getElementById('dy-cam-menu');if(m)m.remove();
  m=document.createElement('div');m.id='dy-cam-menu';
  m.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(3,32,84,.55);display:flex;align-items:center;justify-content:center;padding:20px';
- const btn='display:block;width:100%;padding:14px;margin-bottom:10px;border-radius:14px;font-size:17px;font-weight:900;';
+ const btn='display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:14px;margin-bottom:10px;border-radius:14px;font-size:19px;font-weight:900;line-height:1.6;white-space:nowrap;letter-spacing:normal;';
  m.innerHTML='<div dir="rtl" style="background:#fff;border:3px solid #0047AB;border-radius:20px;padding:18px;width:100%;max-width:340px;text-align:center">'
  +'<button type="button" id="dy-cam-photo" style="'+btn+'border:0;background:#0047AB;color:#fff">عکس</button>'
- +'<button type="button" id="dy-cam-video" style="'+btn+'border:0;background:#dc2626;color:#fff">فیلمبرداری</button>'
+ +'<button type="button" id="dy-cam-video" style="'+btn+'border:0;background:#dc2626;color:#fff">فیلم</button>'
  +'<button type="button" id="dy-cam-gallery" style="'+btn+'border:2px solid #0047AB;background:#EAF4FF;color:#06265C">گالری</button>'
  +'<button type="button" id="dy-cam-close" style="display:block;width:100%;padding:8px;border:0;background:transparent;color:#5b6b82;font-size:18px;font-weight:900">×</button></div>';
  document.body.appendChild(m);
