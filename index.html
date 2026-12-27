@@ -1,215 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script>(() => {
-  'use strict';
-  const GRANT = '__mai_artifact_identity';
-  const URL_ONLY = [GRANT, '__mai_artifact_binding', '__mai_artifact_session'];
-  const SESSION = 'x-meta-ai-artifact-session';
-  const REJECTED = 'x-meta-ai-artifact-auth';
-  const PARENTS = ['https://www.meta.ai', 'https://meta.ai', 'https://staging.ecto1.ai'];
-  const DEV_PARENT = /^https:\/\/local\.meta\.ai(:[0-9]{1,5})?$/;
-  const EARLY_MS = 120000;
-  const TIMEOUT_MS = 10000;
-  const GRANT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
-
-  const nameOf = (pair) => {
-    try {
-      return decodeURIComponent(pair.split('=')[0]);
-    } catch (_) {
-      return null;
-    }
-  };
-  const pairs = location.search.slice(1).split('&').filter(Boolean);
-  const grants = pairs.filter((pair) => nameOf(pair) === GRANT);
-  if (grants.length !== 1 || !grants[0].includes('=')) return;
-  let token;
-  try {
-    token = decodeURIComponent(grants[0].slice(grants[0].indexOf('=') + 1));
-  } catch (_) {
-    return;
-  }
-  if (!GRANT_SHAPE.test(token)) return;
-  const kept = pairs.filter((pair) => !URL_ONLY.includes(nameOf(pair)));
-  history.replaceState(
-    history.state,
-    '',
-    location.pathname + (kept.length ? '?' + kept.join('&') : '') + location.hash,
-  );
-
-  const parentWindow = window.parent;
-  const framed = parentWindow !== window;
-  const ancestors = location.ancestorOrigins;
-  let claimed = ancestors && ancestors.length ? ancestors[0] : '';
-  if (!ancestors) {
-    try {
-      claimed = new URL(document.referrer).origin;
-    } catch (_) {}
-  }
-  const allowedParent = (origin) => PARENTS.includes(origin) || DEV_PARENT.test(origin);
-  // With no readable parent origin, each allowed origin is asked; postMessage delivers to the matching one only.
-  const parentOrigins = !framed ? [] : !claimed ? PARENTS : allowedParent(claimed) ? [claimed] : [];
-
-  const sameOrigin = (url) => {
-    try {
-      return new URL(url, document.baseURI).origin === location.origin;
-    } catch (_) {
-      return false;
-    }
-  };
-  const expiresAt = (grant) => {
-    try {
-      const part = grant.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      const exp = JSON.parse(atob(part + '==='.slice((part.length + 3) % 4))).exp;
-      return Number.isFinite(exp) ? exp * 1000 : 0;
-    } catch (_) {
-      return 0;
-    }
-  };
-  const rejected = (status, marker) => status === 401 && marker === 'session';
-
-  let pending = null;
-  let timer = 0;
-  let reported = false;
-  const schedule = () => {
-    clearTimeout(timer);
-    const at = expiresAt(token);
-    if (parentOrigins.length && at) {
-      timer = setTimeout(refresh, Math.max(at - EARLY_MS - Date.now(), 1000));
-    }
-  };
-  function refresh() {
-    if (!parentOrigins.length) return Promise.resolve(false);
-    if (!pending) {
-      pending = new Promise((resolve) => {
-        const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
-          byte.toString(16).padStart(2, '0'),
-        ).join('');
-        let timeout = 0;
-        const finish = (granted) => {
-          removeEventListener('message', onMessage);
-          clearTimeout(timeout);
-          pending = null;
-          if (granted) {
-            token = granted;
-            schedule();
-          }
-          resolve(Boolean(granted));
-        };
-        function onMessage(event) {
-          const data = event.data;
-          if (
-            event.source !== parentWindow ||
-            !parentOrigins.includes(event.origin) ||
-            !data ||
-            data.type !== 'ecto:artifact-mini-app-session-grant' ||
-            data.version !== 1 ||
-            data.nonce !== nonce
-          ) {
-            return;
-          }
-          finish(typeof data.grant === 'string' && GRANT_SHAPE.test(data.grant) ? data.grant : '');
-        }
-        addEventListener('message', onMessage);
-        timeout = setTimeout(() => finish(''), TIMEOUT_MS);
-        parentOrigins.forEach((target) =>
-          parentWindow.postMessage({type: 'ecto:artifact-mini-app-session-refresh', version: 1, nonce}, target),
-        );
-      });
-    }
-    return pending;
-  }
-  const deny = () => {
-    if (reported || !framed) return;
-    reported = true;
-    parentWindow.postMessage(
-      {
-        type: 'ecto:artifact-mini-app-load-status',
-        version: 1,
-        status: 'error',
-        stage: 'authorize_view',
-        reason: 'authorization_denied',
-      },
-      parentOrigins.length === 1 ? parentOrigins[0] : '*',
-    );
-  };
-  const recover = () =>
-    refresh().then((granted) => {
-      if (!granted) deny();
-      return granted;
-    });
-
-  const nativeFetch = window.fetch;
-  if (typeof nativeFetch === 'function') {
-    const send = (base) => {
-      const headers = new Headers(base.headers);
-      headers.set(SESSION, token);
-      return nativeFetch.call(window, new Request(base, {headers}));
-    };
-    window.fetch = function fetch(input, init) {
-      let request;
-      try {
-        request = new Request(input, init);
-      } catch (_) {
-        return nativeFetch.call(window, input, init);
-      }
-      if (!sameOrigin(request.url) || request.headers.has(SESSION)) {
-        return nativeFetch.call(window, request);
-      }
-      let replay = null;
-      try {
-        replay = request.clone();
-      } catch (_) {}
-      return send(request).then((response) => {
-        if (!replay || !rejected(response.status, response.headers.get(REJECTED))) {
-          return response;
-        }
-        return recover().then((granted) =>
-          granted
-            ? send(replay).then((retried) => {
-                if (rejected(retried.status, retried.headers.get(REJECTED))) deny();
-                return retried;
-              })
-            : response,
-        );
-      });
-    };
-  }
-
-  const xhr = window.XMLHttpRequest && XMLHttpRequest.prototype;
-  if (xhr) {
-    const open = xhr.open;
-    const setRequestHeader = xhr.setRequestHeader;
-    const xhrSend = xhr.send;
-    const attach = new WeakMap();
-    xhr.open = function (method, url) {
-      attach.set(this, sameOrigin(String(url)));
-      return open.apply(this, arguments);
-    };
-    xhr.setRequestHeader = function (header) {
-      if (String(header).toLowerCase() === SESSION) attach.set(this, false);
-      return setRequestHeader.apply(this, arguments);
-    };
-    xhr.send = function () {
-      if (attach.get(this)) {
-        setRequestHeader.call(this, SESSION, token);
-        this.addEventListener(
-          'loadend',
-          () => {
-            if (rejected(this.status, this.getResponseHeader(REJECTED))) recover();
-          },
-          {once: true},
-        );
-      }
-      return xhrSend.apply(this, arguments);
-    };
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    const at = expiresAt(token);
-    if (document.visibilityState === 'visible' && at && at - EARLY_MS <= Date.now()) refresh();
-  });
-  schedule();
-})();</script><style data-metaai-safe-area>:root { scroll-padding-top: var(--safe-area-scroll-padding-top, 0px); }
+<head><style data-metaai-safe-area>:root { scroll-padding-top: var(--safe-area-scroll-padding-top, 0px); }
 [data-safe-area-inset-root]::before {
   background: inherit;
   content: "";
@@ -623,55 +414,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>React Artifact</title>
-  <script data-metaai-device-permissions="1">(function installDevicePermissionRuntime() {
-  if (window.parent === window)
-    return;
-  let parentOrigin;
-  try {
-    const embeddingOrigin = window.location.ancestorOrigins?.[0] || document.referrer, { hostname, origin, port, protocol } = new URL(embeddingOrigin), supportedHost = hostname === "meta.ai" || hostname === "ecto1.ai" || [".meta.ai", ".ecto1.ai", ".internalfb.com", ".hatch.club"].some((suffix) => hostname.endsWith(suffix));
-    if (hostname === "localhost" && (protocol === "http:" || protocol === "https:") || protocol === "https:" && port === "" && supportedHost)
-      parentOrigin = origin;
-  } catch {
-    return;
-  }
-  if (!parentOrigin)
-    return;
-  function request(capability) {
-    try {
-      const policy = document.permissionsPolicy || document.featurePolicy;
-      if (navigator.userActivation?.isActive === !0 && policy?.allowsFeature(capability) === !1)
-        window.parent.postMessage({ type: "ecto:artifact-device-permission-request", version: 1, capability }, parentOrigin);
-    } catch {}
-  }
-  function hasAudio(constraints) {
-    for (let value = constraints;value != null; value = Object.getPrototypeOf(value)) {
-      const descriptor = Object.getOwnPropertyDescriptor(value, "audio");
-      if (descriptor)
-        return Boolean(descriptor.value);
-    }
-    return !1;
-  }
-  function wrap(receiver, name, capability, enabled) {
-    try {
-      if ((document.permissionsPolicy || document.featurePolicy)?.allowsFeature(capability) !== !1)
-        return;
-      const native = receiver?.[name];
-      if (typeof native !== "function")
-        return;
-      receiver[name] = function() {
-        try {
-          if (this === receiver && enabled(arguments))
-            request(capability);
-        } catch {}
-        return Reflect.apply(native, this, arguments);
-      };
-    } catch {}
-  }
-  wrap(navigator.mediaDevices, "getUserMedia", "microphone", (args) => hasAudio(args[0]));
-  const hasPositionCallback = (args) => typeof args[0] === "function";
-  wrap(navigator.geolocation, "getCurrentPosition", "geolocation", hasPositionCallback);
-  wrap(navigator.geolocation, "watchPosition", "geolocation", hasPositionCallback);
-})();</script>
+  
   <style>@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@500;700;800;900&family=Great+Vibes&display=swap');
 
 *, ::before, ::after{
@@ -4585,5 +4328,130 @@ Error generating stack: `+l.message+`
 </script>
   <script data-metaai-external-links="1">(function(){function m(a){var h=a.getAttribute("href");if(!h)return;try{var u=new URL(h,document.baseURI);if(((u.protocol==="http:"||u.protocol==="https:")&&u.host!==location.host)||u.protocol==="mailto:"||u.protocol==="tel:"||u.protocol==="sms:"){a.target="_blank";a.rel="noopener noreferrer";}}catch(e){}}function s(){document.querySelectorAll("a[href]").forEach(m);}if(document.readyState!=="loading"){s();}else{document.addEventListener("DOMContentLoaded",s);}document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a){m(a);}},true);})();</script>
   <script type="application/json" data-clippy-inline-media-manifest="1">{"version":1,"slots":[]}</script>
+
+<script>
+(function(){
+"use strict";
+let lastField=null,recog=null,timer=null;
+document.addEventListener('focusin',e=>{if(e.target.matches('textarea,input:not([type=file])'))lastField=e.target},true);
+function toast(m){window.dispatchEvent(new CustomEvent('dy-msg',{detail:{text:m,sticky:true}}));}
+function dyShowAttach(url,isVideo,name){
+ let prev=document.getElementById('dy-preview');if(prev)prev.remove();
+ prev=document.createElement('div');prev.id='dy-preview';
+ prev.style.cssText='position:fixed;inset:auto 12px 84px 12px;z-index:99999;background:#fff;border:3px solid #0047AB;border-radius:16px;padding:10px;text-align:center;font-weight:800;color:#06265C';
+ prev.innerHTML=(isVideo?'<video src="'+url+'" controls playsinline style="max-width:100%;max-height:220px;border-radius:10px"></video>':'<img src="'+url+'" style="max-width:100%;max-height:220px;border-radius:10px">')
+ +'<div dir="rtl" style="margin:8px 0">'+name+'</div><div dir="rtl" style="display:flex;gap:10px">'
+ +'<button type="button" id="dy-attach-save" style="flex:1;padding:12px;border:0;border-radius:12px;background:#0047AB;color:#fff;font-size:16px;font-weight:900">✓ ثبت '+(isVideo?'فیلم':'عکس')+'</button>'
+ +'<button type="button" id="dy-attach-del" style="flex:1;padding:12px;border:0;border-radius:12px;background:#dc2626;color:#fff;font-size:16px;font-weight:900">🗑 حذف</button></div>';
+ document.body.appendChild(prev);
+ prev.querySelector('#dy-attach-del').onclick=()=>{prev.remove();toast('حذف شد');};
+ prev.querySelector('#dy-attach-save').onclick=()=>{
+  const btn=window.__dyCamBtn;let host=btn?btn.parentElement:document.body;
+  let frame=(host&&host.parentElement)?host.parentElement.querySelector(':scope > .dy-attach-frame'):null;
+  if(!frame){frame=document.createElement('div');frame.className='dy-attach-frame';
+   frame.style.cssText='display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;padding:10px;background:#EAF4FF;border:2px solid #0047AB;border-radius:16px';
+   host.insertAdjacentElement('afterend',frame);}
+  const item=document.createElement('div');item.style.cssText='position:relative;width:110px';
+  item.innerHTML=(isVideo?'<video src="'+url+'" controls playsinline style="width:110px;height:90px;object-fit:cover;border-radius:12px;background:#000"></video>':'<img src="'+url+'" style="width:110px;height:90px;object-fit:cover;border-radius:12px">')
+  +'<button type="button" aria-label="حذف" style="position:absolute;top:-8px;inset-inline-end:-8px;width:30px;height:30px;border:0;border-radius:50%;background:#dc2626;color:#fff;font-size:16px;font-weight:900">×</button>';
+  item.querySelector('button').onclick=()=>{item.remove();if(!frame.children.length)frame.remove();toast('حذف شد');};
+  frame.appendChild(item);prev.remove();toast((isVideo?'فیلم':'عکس')+' ثبت شد و داخل کادر نشست');
+  frame.scrollIntoView({behavior:'smooth',block:'center'});};
+}
+function mk(id,accept,capture){let i=document.getElementById(id);if(i)return i;i=document.createElement('input');i.type='file';i.id=id;i.accept=accept;if(capture)i.setAttribute('capture',capture);i.style.display='none';document.body.appendChild(i);
+ i.addEventListener('change',()=>{const f=i.files&&i.files[0];i.value='';if(f)dyShowAttach(URL.createObjectURL(f),f.type.startsWith('video/'),f.name);});return i;}
+function openLive(mode0){
+ let m=document.createElement('div');m.id='dy-live';
+ m.style.cssText='position:fixed;inset:0;z-index:100001;background:#000;display:flex;flex-direction:column;touch-action:pan-y';
+ m.innerHTML='<video id="dy-live-video" autoplay playsinline muted style="flex:1;width:100%;object-fit:cover;background:#000"></video>'
+ +'<div dir="rtl" style="background:#000;padding:8px 0 2px;display:flex;justify-content:center;gap:34px;font-size:16px;font-weight:900">'
+ +'<span id="dy-mode-photo" style="color:#FFD60A;cursor:pointer">عکس</span><span id="dy-mode-video" style="color:#fff;cursor:pointer">فیلم</span></div>'
+ +'<div style="background:#000;padding:10px 18px 18px;display:flex;align-items:center;justify-content:space-between">'
+ +'<button type="button" id="dy-live-close" style="width:52px;height:52px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:20px;font-weight:900">×</button>'
+ +'<button type="button" id="dy-shutter" style="width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff"></button><span style="width:52px"></span></div>'
+ +'<div id="dy-live-msg" dir="rtl" style="padding:6px;background:#000;color:#fff;text-align:center;font-weight:800;font-size:13px">در حال باز کردن دوربین...</div>';
+ document.body.appendChild(m);
+ const vid=m.querySelector('#dy-live-video'),msg=m.querySelector('#dy-live-msg'),shutter=m.querySelector('#dy-shutter');
+ const lblPhoto=m.querySelector('#dy-mode-photo'),lblVideo=m.querySelector('#dy-mode-video');
+ let stream=null,rec=null,chunks=[],mode=mode0||'photo';
+ const stopStream=()=>{if(stream)stream.getTracks().forEach(tr=>tr.stop());stream=null;};
+ const close=()=>{try{if(rec&&rec.state!=='inactive')rec.stop();}catch(e){} stopStream();m.remove();};
+ m.querySelector('#dy-live-close').onclick=close;
+ function setMode(md){if(rec&&rec.state==='recording')return;mode=md;
+  lblPhoto.style.color=md==='photo'?'#FFD60A':'#fff';lblVideo.style.color=md==='video'?'#FFD60A':'#fff';
+  shutter.style.background=md==='photo'?'#fff':'#dc2626';
+  msg.textContent=md==='photo'?'حالت عکس؛ دکمه سفید را بزنید (چپ بکشید: فیلم)':'حالت فیلم؛ دکمه قرمز را بزنید (راست بکشید: عکس)';}
+ lblPhoto.onclick=()=>setMode('photo');lblVideo.onclick=()=>setMode('video');
+ let startX=null;
+ m.addEventListener('touchstart',e=>{startX=e.touches[0].clientX;},{passive:true});
+ m.addEventListener('touchend',e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX;startX=null;
+  if(dx<-50)setMode('video');else if(dx>50)setMode('photo');},{passive:true});
+ shutter.onclick=()=>{
+  if(!stream){msg.textContent='دوربین هنوز باز نشده است';return;}
+  if(mode==='photo'){if(!vid.videoWidth)return;
+   const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;
+   c.getContext('2d').drawImage(vid,0,0);
+   c.toBlob(b=>{if(!b)return;const url=URL.createObjectURL(b);stopStream();m.remove();dyShowAttach(url,false,'عکس گرفته‌شده');},'image/jpeg',0.92);return;}
+  if(rec&&rec.state==='recording'){rec.stop();return;}
+  chunks=[];try{rec=new MediaRecorder(stream);}catch(e){msg.textContent='ضبط در این مرورگر پشتیبانی نمی‌شود';return;}
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{const url=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||'video/webm'}));stopStream();m.remove();dyShowAttach(url,true,'فیلم ضبط‌شده');};
+  rec.start();shutter.style.borderRadius='18px';msg.textContent='● در حال فیلمبرداری... برای توقف دوباره بزنید';};
+ (async()=>{try{
+   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:true});}
+   catch(e1){stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
+   vid.srcObject=stream;await vid.play();setMode(mode);
+  }catch(e){msg.textContent='اجازه دوربین داده نشد؛ دوربین گوشی باز می‌شود...';
+   setTimeout(()=>{close();mk('photoInput',mode==='video'?'video/*':'image/*','environment');document.getElementById('photoInput').click();},900);}})();
+}
+function openCamera(){mk('galleryInput','image/*,video/*','');
+ let m=document.getElementById('dy-cam-menu');if(m)m.remove();
+ m=document.createElement('div');m.id='dy-cam-menu';
+ m.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(3,32,84,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+ const btn='display:block;width:100%;padding:14px;margin-bottom:10px;border-radius:14px;font-size:17px;font-weight:900;';
+ m.innerHTML='<div dir="rtl" style="background:#fff;border:3px solid #0047AB;border-radius:20px;padding:18px;width:100%;max-width:340px;text-align:center">'
+ +'<button type="button" id="dy-cam-photo" style="'+btn+'border:0;background:#0047AB;color:#fff">عکس</button>'
+ +'<button type="button" id="dy-cam-video" style="'+btn+'border:0;background:#dc2626;color:#fff">فیلمبرداری</button>'
+ +'<button type="button" id="dy-cam-gallery" style="'+btn+'border:2px solid #0047AB;background:#EAF4FF;color:#06265C">گالری</button>'
+ +'<button type="button" id="dy-cam-close" style="display:block;width:100%;padding:8px;border:0;background:transparent;color:#5b6b82;font-size:18px;font-weight:900">×</button></div>';
+ document.body.appendChild(m);
+ const close=()=>m.remove();
+ m.addEventListener('click',e=>{if(e.target===m)close();});
+ document.getElementById('dy-cam-close').onclick=close;
+ document.getElementById('dy-cam-photo').onclick=()=>{close();openLive('photo');};
+ document.getElementById('dy-cam-video').onclick=()=>{close();openLive('video');};
+ document.getElementById('dy-cam-gallery').onclick=()=>{close();document.getElementById('galleryInput').click();};
+}
+function keyboardVoice(f){if(f)f.focus();toast('کیبورد باز شد؛ روی میکروفون روی کیبورد گوشی بزنید و صحبت کنید.');}
+function voice(field,btn){
+ if(recog){try{recog.stop()}catch(e){}return;}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR||!field){keyboardVoice(field);return;}
+ recog=new SR();recog.lang='fa-IR';recog.interimResults=false;recog.continuous=false;
+ const done=()=>{clearTimeout(timer);recog=null;if(btn)btn.style.outline='';};
+ recog.onresult=e=>{let txt='';for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)txt+=e.results[i][0].transcript;
+  txt=txt.trim();if(txt){field.value=(field.value?field.value+' ':'')+txt;field.dispatchEvent(new Event('input',{bubbles:true}));}};
+ recog.onerror=e=>{const err=e.error;done();if(err==='not-allowed'||err==='service-not-allowed')keyboardVoice(field);else if(err!=='aborted')toast('میکروفون شروع نشد؛ دوباره بزنید');};
+ recog.onend=done;
+ try{if(btn)btn.style.outline='3px solid #dc2626';recog.start();toast('در حال گوش دادن... صحبت کنید');timer=setTimeout(()=>{try{recog&&recog.stop()}catch(e){}},20000);}
+ catch(e){done();keyboardVoice(field);}
+}
+window.openCamera=openCamera;
+window.voice=(id,btnId)=>voice(document.getElementById(id)||lastField,document.getElementById(btnId));
+document.addEventListener('click',function(e){
+ const btn=e.target.closest('button');if(!btn)return;
+ if(btn.closest('#dy-cam-menu,#dy-live,#dy-preview'))return;
+ const label=(btn.getAttribute('aria-label')||'')+' '+(btn.textContent||'');
+ const isCam=!!btn.querySelector('svg.lucide-camera')||/دوربین/.test(label);
+ const isMic=!isCam&&(!!btn.querySelector('svg.lucide-mic,svg.lucide-mic-off')||btn.hasAttribute('data-dy-mic'));
+ if(!isCam&&!isMic)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ if(isCam){window.__dyCamBtn=btn;openCamera();return;}
+ let field=null;const fid=btn.getAttribute('data-dy-voice-field');if(fid)field=document.getElementById(fid);
+ if(!field){let box=btn;for(let i=0;i<6&&box;i++){box=box.parentElement;if(box){field=box.querySelector('textarea,input:not([type=file]):not([type=password])');if(field)break;}}}
+ voice(field||lastField,btn);
+},true);
+})();
+</script>
 </body>
 </html>
