@@ -5485,6 +5485,7 @@ if(v!==n.nodeValue)n.nodeValue=v;
   const inGallery = makeInput('image/*,video/*', false, true);
 
   const menu = document.createElement('div');
+    menu.id = 'dyCamMenu';
   menu.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999999;align-items:center;justify-content:center';
   menu.innerHTML =
     '<div style="background:#fff;border-radius:16px;padding:18px;width:240px;text-align:center">' +
