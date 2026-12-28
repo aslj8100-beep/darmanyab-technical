@@ -5850,5 +5850,31 @@ el.querySelector('button').onclick=()=>{if(window.openMenu)openMenu();};
 });
 },400);
 </script>
+<script>
+setInterval(()=>{
+if(document.getElementById('sumBox'))return;
+let ta=[...document.querySelectorAll('textarea')].find(e=>(e.placeholder||'').includes('جمع‌بندی فعالیت‌ها را'));
+if(!ta)return;
+let box=ta;
+while(box.parentElement&&box.offsetWidth<innerWidth*0.85)box=box.parentElement;
+box.innerHTML='<div id="sumBox" style="direction:rtl;text-align:right;padding:6px">'
++'<label style="display:flex;align-items:center;gap:12px;font-size:21px;font-weight:bold;color:#0d3b8c;line-height:1.9;cursor:pointer">'
++'<input id="sumTick" type="checkbox" style="width:34px;height:34px;flex:0 0 34px">'
++'<span>ساخت خودکار جمع‌بندی فعالیت‌های امروز من (فعال / غیرفعال)</span></label>'
++'<textarea id="sumText" rows="7" style="width:100%;box-sizing:border-box;margin-top:16px;border:3px solid #1565c0;border-radius:16px;background:#fff;padding:14px;font-size:18px;font-family:inherit;direction:rtl"></textarea></div>';
+document.getElementById('sumTick').onchange=function(){
+let out=document.getElementById('sumText');
+if(!this.checked){out.value='';return;}
+let vals=[];
+document.querySelectorAll('textarea,input[type="text"],input:not([type])').forEach(e=>{
+if(e.id==='sumText')return;
+if(!(box.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_PRECEDING))return;
+let v=(e.value||'').trim();
+if(v&&!vals.includes(v))vals.push(v);
+});
+out.value=vals.map((v,i)=>(i+1)+'. '+v).join('\n');
+};
+},400);
+</script>
 </body>
 </html>
