@@ -5614,6 +5614,23 @@ if(v!==n.nodeValue)n.nodeValue=v;
       'display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer';
   });
 })();
+<script>
+document.addEventListener('click',function(e){
+let b=e.target.closest('button[data-act]');
+if(!b||e.target===b)return;
+let act=b.getAttribute('data-act');
+if(act!=='photo'&&act!=='video'&&act!=='gallery')return;
+let inputs=[...document.querySelectorAll('input[type="file"]')];
+let inp=null;
+if(act==='video')inp=inputs.find(x=>(x.accept||'').includes('video'));
+else inp=inputs.find(x=>(x.accept||'').includes('image'))||inputs.find(x=>!(x.accept||'').includes('video'));
+if(!inp)return;
+e.preventDefault();e.stopPropagation();
+if(act==='photo')inp.setAttribute('capture','environment');
+else inp.removeAttribute('capture');
+inp.click();
+},true);
+</script>
 
 </body>
 </html>
