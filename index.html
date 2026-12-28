@@ -5370,5 +5370,19 @@ openMenu();
 });
 }).
 </script>
+<script>
+setInterval(()=>{
+document.querySelectorAll('h1,h2,h3,div,p').forEach(el=>{
+if(el.children.length===0&&el.textContent.trim()==='بارگذاری عکس و فیلم هنوز در دسترس نیست'){
+let box=el;
+for(let i=0;i<6&&box.parentElement;i++){
+box=box.parentElement;
+let btn=[...box.querySelectorAll('button')].find(b=>b.textContent.includes('بستن'));
+if(btn&&box.offsetParent!==null){btn.click();openMenu();break;}
+}
+}
+});
+},400);
+</script>
 </body>
 </html>
