@@ -5305,5 +5305,324 @@ Error generating stack: `+l.message+`
 </script>
   <script data-metaai-external-links="1">(function(){function m(a){var h=a.getAttribute("href");if(!h)return;try{var u=new URL(h,document.baseURI);if(((u.protocol==="http:"||u.protocol==="https:")&&u.host!==location.host)||u.protocol==="mailto:"||u.protocol==="tel:"||u.protocol==="sms:"){a.target="_blank";a.rel="noopener noreferrer";}}catch(e){}}function s(){document.querySelectorAll("a[href]").forEach(m);}if(document.readyState!=="loading"){s();}else{document.addEventListener("DOMContentLoaded",s);}document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a){m(a);}},true);})();</script>
   <script type="application/json" data-clippy-inline-media-manifest="1">{"version":1,"slots":[]}</script>
-</body>
+<script>
+setInterval(()=>{
+let w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+let n;
+while(n=w.nextNode()){
+let v=n.nodeValue;
+if(/اس[یي]/.test(v))v=v.replace(/اس[یي]/g,'برنامه‌های');
+if(/بعد\s*از\s*ظهر/.test(v))v=v.replace(/بعد\s*از\s*ظهر/g,'PM');
+if(/بعد\s*از\s*ظهر/.test(v))v=v.replace(/بعد\s*از\s*ظهر/g,'PM');
+if(v!==n.nodeValue)n.nodeValue=v;
+}
+},200);
+</script>
+<!-- ===== دوربین و میکروفون درمانیاب ===== -->
+<input id="dyCamLive" type="file" accept="image/*" capture="environment" style="display:none">
+<input id="dyCamGallery" type="file" accept="image/*" style="display:none">
+
+<div id="dyCamMenu" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:16px;padding:18px;width:240px;text-align:center;font-family:inherit">
+    <button type="button" id="dyBtnLive" style="width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#3b82c4;color:#fff;font-size:17px">📷 زنده</button>
+    <button type="button" id="dyBtnGallery" style="width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#e8f2fa;color:#174a73;font-size:17px">🖼 گالری</button>
+    <button type="button" id="dyBtnClose" style="width:100%;padding:10px;border:0;border-radius:12px;background:#eee;font-size:15px">بستن</button>
+  </div>
+</div>
+
+<div id="dyPhotoBox" style="display:none;margin:10px;text-align:center">
+  <img id="dyPreview" style="max-width:180px;border-radius:12px">
+  <br>
+  <button type="button" id="dyDeletePhoto" style="margin-top:8px;padding:8px 18px;border:0;border-radius:10px;background:#e05252;color:#fff">حذف عکس</button>
+</div>
+
+<script>
+(function(){
+  const menu = document.getElementById('dyCamMenu');
+  const live = document.getElementById('dyCamLive');
+  const gallery = document.getElementById('dyCamGallery');
+  const box = document.getElementById('dyPhotoBox');
+  const preview = document.getElementById('dyPreview');
+
+  // --- دوربین ---
+  window.openCamera = function(){ menu.style.display = 'flex'; };
+
+  document.getElementById('dyBtnLive').onclick = function(){
+    menu.style.display = 'none';
+    live.click();
+  };
+  document.getElementById('dyBtnGallery').onclick = function(){
+    menu.style.display = 'none';
+    gallery.click();
+  };
+  document.getElementById('dyBtnClose').onclick = function(){
+    menu.style.display = 'none';
+  };
+  document.getElementById('dyDeletePhoto').onclick = function(){
+    preview.src = '';
+    box.style.display = 'none';
+    live.value = ''; gallery.value = '';
+  };
+
+  function showPhoto(input){
+    const file = input.files[0];
+    if (!file) return;
+    preview.src = URL.createObjectURL(file);
+    box.style.display = 'block';
+  }
+  live.addEventListener('change', function(){ showPhoto(live); });
+  gallery.addEventListener('change', function(){ showPhoto(gallery); });
+
+  // --- میکروفون، بدون قطع شدن بعد از ۵ ثانیه ---
+  let recognition = null;
+  let recording = false;
+  let targetField = null;
+  let finalText = '';
+  let micBtn = null;
+
+  function findField(btn){
+    let el = btn;
+    for (let i = 0; i < 6 && el; i++) {
+      const f = el.querySelector && el.querySelector('textarea, input[type="text"], input:not([type])');
+      if (f) return f;
+      el = el.parentElement;
+    }
+    return document.querySelector('textarea') ||
+           document.querySelector('input[type="text"]');
+  }
+
+  function startMic(btn){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert('با کروم باز کن، این مرورگر میکروفون رو پشتیبانی نمی‌کنه'); return; }
+
+    targetField = findField(btn);
+    if (!targetField) { alert('فیلد متن پیدا نشد'); return; }
+
+    micBtn = btn;
+    finalText = targetField.value ? targetField.value + ' ' : '';
+    recognition = new SR();
+    recognition.lang = 'fa-IR';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = function(event){
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) finalText += event.results[i][0].transcript + ' ';
+        else interim += event.results[i][0].transcript;
+      }
+      targetField.value = finalText + interim;
+      targetField.dispatchEvent(new Event('input', {bubbles:true}));
+    };
+
+    recognition.onend = function(){
+      if (recording) { try { recognition.start(); } catch(e){} }
+    };
+
+    recognition.onerror = function(event){
+      if (event.error === 'not-allowed') {
+        alert('اجازه میکروفون داده نشده');
+        stopMic();
+      }
+    };
+
+    recording = true;
+    btn.style.opacity = '0.5';
+    recognition.start();
+  }
+
+  function stopMic(){
+    recording = false;
+    if (micBtn) micBtn.style.opacity = '1';
+    if (recognition) { try { recognition.stop(); } catch(e){} }
+  }
+
+  window.toggleMic = function(){ recording ? stopMic() : startMic(document.body); };
+
+  // --- گرفتن دکمه‌های قبلی دوربین و میکروفون ---
+  document.addEventListener('click', function(e){
+    if (e.target.closest('#dyCamMenu, #dyPhotoBox')) return;
+    const btn = e.target.closest('button, a');
+    if (!btn) return;
+    const text = (btn.innerText || '').trim();
+
+    if (text.includes('📷') || text === 'دوربین') {
+      e.preventDefault(); e.stopPropagation();
+      menu.style.display = 'flex';
+    } else if (text.includes('🎤') || text === 'میکروفون') {
+      e.preventDefault(); e.stopPropagation();
+      recording ? stopMic() : startMic(btn);
+    }
+  }, true);
+})();
+</script>
+<!-- ===== پایان دوربین و میکروفون ===== -->
+<script>
+(function(){
+  // حذف همه منوهای قبلی دوربین
+  document.querySelectorAll('button[data-act]').forEach(function(b){
+    let el = b;
+    for (let i = 0; i < 3 && el; i++) {
+      if (el.style && el.style.position === 'fixed') { el.remove(); break; }
+      el = el.parentElement;
+    }
+  });
+  const oldMenu = document.getElementById('dyCamMenu');
+  if (oldMenu) oldMenu.remove();
+  const oldBox = document.getElementById('dyPhotoBox');
+  if (oldBox) oldBox.remove();
+
+  function makeInput(accept, capture, multiple){
+    const i = document.createElement('input');
+    i.type = 'file'; i.accept = accept; i.style.display = 'none';
+    if (capture) i.capture = 'environment';
+    if (multiple) i.multiple = true;
+    document.body.appendChild(i);
+    return i;
+  }
+  const inPhoto   = makeInput('image/*', true, false);
+  const inVideo   = makeInput('video/*', true, false);
+  const inGallery = makeInput('image/*,video/*', false, true);
+
+  const menu = document.createElement('div');
+  menu.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999999;align-items:center;justify-content:center';
+  menu.innerHTML =
+    '<div style="background:#fff;border-radius:16px;padding:18px;width:240px;text-align:center">' +
+    '<button type="button" data-act="photo" style="width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#3b82c4;color:#fff;font-size:17px">📷 عکس</button>' +
+    '<button type="button" data-act="video" style="width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#2e7d6b;color:#fff;font-size:17px">🎥 فیلم</button>' +
+    '<button type="button" data-act="gallery" style="width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#e8f2fa;color:#174a73;font-size:17px">🖼 گالری</button>' +
+    '<button type="button" data-act="close" style="width:100%;padding:10px;border:0;border-radius:12px;background:#eee;font-size:15px">بستن</button>' +
+    '</div>';
+  document.body.appendChild(menu);
+
+  let currentBox = null;
+
+  function boxFor(btn){
+    let el = btn, holder = null;
+    for (let i = 0; i < 7 && el; i++) {
+      if (el.querySelector && el.querySelector('textarea')) { holder = el; break; }
+      el = el.parentElement;
+    }
+    if (!holder) holder = btn.parentElement;
+
+    let box = holder.querySelector(':scope > .dyMediaBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'dyMediaBox';
+      box.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin:10px 0';
+      const field = holder.querySelector('textarea');
+      if (field && field.parentElement === holder) field.after(box);
+      else holder.appendChild(box);
+    }
+    return box;
+  }
+
+  function addMedia(file){
+    if (!file || !currentBox) return;
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative;width:110px';
+
+    let media;
+    if (file.type.startsWith('video')) {
+      media = document.createElement('video');
+      media.controls = true;
+    } else {
+      media = document.createElement('img');
+    }
+    media.src = URL.createObjectURL(file);
+    media.style.cssText = 'width:110px;height:110px;object-fit:cover;border-radius:12px;display:block';
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.textContent = '✕';
+    del.style.cssText = 'position:absolute;top:4px;left:4px;width:26px;height:26px;border:0;border-radius:50%;background:#e05252;color:#fff;font-size:14px';
+    del.onclick = function(){ wrap.remove(); };
+
+    wrap.appendChild(media);
+    wrap.appendChild(del);
+    currentBox.appendChild(wrap);
+  }
+
+  [inPhoto, inVideo, inGallery].forEach(function(input){
+    input.addEventListener('change', function(){
+      Array.from(input.files).forEach(addMedia);
+      input.value = '';
+    });
+  });
+
+  menu.addEventListener('click', function(e){
+    const act = e.target.getAttribute('data-act');
+    if (!act) return;
+    menu.style.display = 'none';
+    if (act === 'photo') inPhoto.click();
+    if (act === 'video') inVideo.click();
+    if (act === 'gallery') inGallery.click();
+  });
+
+  document.addEventListener('click', function(e){
+    if (menu.contains(e.target)) return;
+
+    const btn = e.target.closest('button, a, [onclick], [role="button"]');
+    if (!btn) return;
+
+    const img = btn.querySelector('img');
+    const parent = btn.parentElement || {};
+    const s = ((btn.innerText || '') + ' ' + (btn.className || '') + ' ' +
+               (btn.id || '') + ' ' + (btn.title || '') + ' ' +
+               (parent.className || '') + ' ' + (parent.id || '') + ' ' +
+               (img ? (img.alt || '') : '')).toLowerCase();
+
+    const isCam = s.includes('📷') || s.includes('camera') || s.includes('cam') ||
+                  s.includes('photo') || s.includes('دوربین');
+    if (isCam) {
+      e.preventDefault(); e.stopPropagation();
+      currentBox = boxFor(btn);
+      menu.style.display = 'flex';
+    }
+  }, true);
+})();
+</script>
+<script>
+(function(){
+  const photoBtn = document.querySelector('button[data-act="photo"]');
+  if (!photoBtn) return;
+  const inner = photoBtn.parentElement;
+  const menu = inner.parentElement;
+
+  // حذف ضربدر بالای منو و دکمه بستن قبلی
+  inner.querySelectorAll('button').forEach(function(b){
+    if (b.textContent.trim() === '❌' || b.getAttribute('data-act') === 'close') b.remove();
+  });
+
+  // قاب منو، کوچیک‌تر و هم‌تم با اپ
+  inner.style.cssText = 'position:relative;background:linear-gradient(160deg,#ffffff,#e8f2fa);' +
+    'border:1px solid #c7dff2;border-radius:18px;padding:14px;width:190px;text-align:center;' +
+    'box-shadow:0 10px 30px rgba(23,74,115,.25)';
+
+  const icons = {
+    photo: [STRIPPED 220 bytes],
+    video: [STRIPPED 230 bytes],
+    gallery: [STRIPPED 265 bytes]
+  };
+  const labels = { photo: 'تصویر', video: 'فیلم', gallery: 'گالری' };
+
+  inner.querySelectorAll('button[data-act]').forEach(function(b){
+    const act = b.getAttribute('data-act');
+    b.innerHTML = icons[act] + '<span>' + labels[act] + '</span>';
+    b.style.cssText = 'width:100%;padding:9px;margin-bottom:8px;border:1px solid #c7dff2;' +
+      'border-radius:12px;background:#ffffff;color:#174a73;font-size:15px;' +
+      'display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer';
+  });
+
+  // ضربدر زیر هر سه کادر
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.textContent = '❌';
+  x.style.cssText = 'width:100%;padding:6px;border:0;border-radius:12px;background:none;' +
+    'font-size:16px;cursor:pointer';
+  x.onclick = function(){ menu.style.display = 'none'; };
+  inner.appendChild(x);
+})();
+</script></body>
 </html>
+
