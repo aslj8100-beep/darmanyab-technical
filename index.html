@@ -5305,5 +5305,53 @@ Error generating stack: `+l.message+`
 </script>
   <script data-metaai-external-links="1">(function(){function m(a){var h=a.getAttribute("href");if(!h)return;try{var u=new URL(h,document.baseURI);if(((u.protocol==="http:"||u.protocol==="https:")&&u.host!==location.host)||u.protocol==="mailto:"||u.protocol==="tel:"||u.protocol==="sms:"){a.target="_blank";a.rel="noopener noreferrer";}}catch(e){}}function s(){document.querySelectorAll("a[href]").forEach(m);}if(document.readyState!=="loading"){s();}else{document.addEventListener("DOMContentLoaded",s);}document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a){m(a);}},true);})();</script>
   <script type="application/json" data-clippy-inline-media-manifest="1">{"version":1,"slots":[]}</script>
-</body>
+<!-- دوربین + گالری + بایگانی -->
+<input type="file" id="camLive" accept="image/*,video/*" capture="environment" hidden>
+<input type="file" id="camGal" accept="image/*,video/*" hidden>
+<div id="camMenu" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:18px;padding:18px;width:250px;text-align:center;font-family:Tahoma">
+    <button id="btnLive" style="width:100%;padding:14px;margin:6px 0;border:0;border-radius:12px;background:#1976d2;color:#fff;font-size:17px">📷 زنده</button>
+    <button id="btnGal" style="width:100%;padding:14px;margin:6px 0;border:0;border-radius:12px;background:#43a047;color:#fff;font-size:17px">🖼️ گالری</button>
+    <button id="btnArc" style="width:100%;padding:14px;margin:6px 0;border:0;border-radius:12px;background:#fb8c00;color:#fff;font-size:17px">🗂️ بایگانی</button>
+    <button id="btnClose" style="width:100%;padding:12px;margin:6px 0;border:0;border-radius:12px;background:#eee;font-size:15px">بستن</button>
+  </div>
+</div>
+<div id="arcBox" style="display:none;position:fixed;inset:0;background:#f4f7fb;z-index:100000;overflow:auto;padding:14px;font-family:Tahoma">
+  <button onclick="arcBox.style.display='none'" style="padding:10px 18px;border:0;border-radius:10px;background:#1976d2;color:#fff;font-size:16px">← برگشت</button>
+  <h3 style="text-align:center">بایگانی عکس و فیلم</h3>
+  <div id="arcList" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>
+</div>
+<script>
+let arc=JSON.parse(localStorage.getItem('darmanyab_arc')||'[]');
+const menu=document.getElementById('camMenu');
+function openMenu(){menu.style.display='flex'}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,div,span,i');
+  if(t && (t.textContent.includes('📷')||t.textContent.includes('📸')) && !menu.contains(t)){e.preventDefault();e.stopPropagation();openMenu()}
+},true);
+btnClose.onclick=()=>menu.style.display='none';
+btnLive.onclick=()=>{menu.style.display='none';camLive.click()};
+btnGal.onclick=()=>{menu.style.display='none';camGal.click()};
+btnArc.onclick=()=>{menu.style.display='none';showArc()};
+function save(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{arc.unshift({src:r.result,type:file.type.startsWith('video')?'video':'image',date:new Date().toLocaleString('fa-IR')});
+    try{localStorage.setItem('darmanyab_arc',JSON.stringify(arc))}catch(e){alert('حافظه بایگانی پر شد، چند عکس قدیمی را حذف کن')}
+    showArc()};
+  r.readAsDataURL(file);
+}
+camLive.onchange=e=>save(e.target.files[0]);
+camGal.onchange=e=>save(e.target.files[0]);
+function showArc(){
+  arcBox.style.display='block';
+  arcList.innerHTML=arc.length?arc.map((a,i)=>`
+    <div style="background:#fff;border-radius:14px;padding:8px;text-align:center">
+      ${a.type==='video'?`<video src="${a.src}" controls style="width:100%;border-radius:10px"></video>`:`<img src="${a.src}" style="width:100%;border-radius:10px">`}
+      <div style="font-size:12px;color:#666;margin:6px 0">${a.date}</div>
+      <button onclick="delArc(${i})" style="border:0;background:#e53935;color:#fff;border-radius:8px;padding:7px 16px">حذف</button>
+    </div>`).join(''):'<p style="text-align:center">هنوز عکسی نیست</p>';
+}
+function delArc(i){arc.splice(i,1);localStorage.setItem('darmanyab_arc',JSON.stringify(arc));showArc()}
+</script></body>
 </html>
