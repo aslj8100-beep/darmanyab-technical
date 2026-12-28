@@ -5504,5 +5504,17 @@ target.style.setProperty('display',window.__insideMenu?'none':'','important');
 }
 },300);
 </script>
+<script>
+setInterval(()=>{
+if(document.getElementById('myCamMenu'))return;
+let found=[...document.querySelectorAll('h1,h2,h3,div,p,span')].some(el=>{
+let t=el.textContent.replace(/\s+/g,' ').trim();
+return t.includes('هنوز در دسترس نیست')&&t.length<80;
+});
+if(!found)return;
+let btn=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('بستن')&&b.offsetWidth>150);
+if(btn){btn.click();setTimeout(()=>{if(!document.getElementById('myCamMenu'))openMenu();},200);}
+},300);
+</script>
 </body>
 </html>
