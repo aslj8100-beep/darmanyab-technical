@@ -5356,5 +5356,38 @@ let btn=[...document.querySelectorAll('button')].find(b=>b.textContent.includes(
 if(btn){btn.click();setTimeout(()=>{if(!document.getElementById('myCamMenu'))openMenu();},200);}
 },300);
 </script>
+<script>
+window.__lastCamBtn=null;
+window.addEventListener('click',e=>{
+let b=e.target.closest('button');
+if(b&&b.querySelector('svg')&&b.textContent.trim()==='')window.__lastCamBtn=b;
+},true);
+window.addEventListener('click',e=>{
+if(e.target.id!=='pvSave')return;
+e.preventDefault();e.stopImmediatePropagation();e.stopPropagation();
+let media=document.querySelector('#myPreview video, #myPreview img');
+if(!media)return;
+let url=media.src,isV=media.tagName==='VIDEO';
+document.getElementById('myPreview')?.remove();
+let box=null,b=window.__lastCamBtn;
+if(b){let el=b;
+for(let i=0;i<8&&el.parentElement;i++){el=el.parentElement;
+if(el.offsetWidth>220&&el.offsetHeight>90){box=el;break;}}}
+if(!box){
+document.querySelectorAll('div,p,span').forEach(el=>{
+let t=el.textContent.trim();
+if(!box&&t.includes('پیش‌نمایش عکس')&&t.length<40){
+let x=el;
+for(let i=0;i<6&&x.parentElement;i++){x=x.parentElement;if(x.offsetWidth>220&&x.offsetHeight>90){box=x;break;}}
+}});}
+let holder=document.createElement('div');
+holder.style.cssText='margin:8px auto;width:96%;text-align:center';
+holder.innerHTML=(isV?'<video src="'+url+'" controls playsinline style="width:100%;border-radius:12px"></video>':'<img src="'+url+'" style="width:100%;border-radius:12px">')
++'<button style="margin-top:6px;padding:10px 30px;border:0;border-radius:10px;background:#d32f2f;color:#fff;font-size:16px;font-weight:bold">🗑️ حذف</button>';
+holder.querySelector('button').onclick=()=>{holder.remove();URL.revokeObjectURL(url);};
+if(box)box.appendChild(holder);else document.body.appendChild(holder);
+setTimeout(()=>holder.scrollIntoView({behavior:'smooth',block:'center'}),200);
+},true);
+</script>
 </body>
 </html>
