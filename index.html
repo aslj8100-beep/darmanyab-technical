@@ -5548,5 +5548,12 @@ list.appendChild(line);
 list.scrollTop=list.scrollHeight;
 },true);
 </script>
+<script>
+window.addEventListener('click',e=>{
+if(e.target.id==='pvSave'){
+e.preventDefault();e.stopImmediatePropagation();e.stopPropagation();
+}
+},true);
+</script>
 </body>
 </html>
