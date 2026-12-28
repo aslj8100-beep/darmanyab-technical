@@ -5892,5 +5892,20 @@ if(span)span.textContent='ساخت خودکار جمع‌بندی فعالیت�
 }
 },400);
 </script>
+<script>
+setInterval(()=>{
+let s=document.getElementById('sumBox');
+if(!s)return;
+if(!document.getElementById('sumStyle')){
+let st=document.createElement('style');st.id='sumStyle';
+st.textContent='#sumOuter{background:linear-gradient(180deg,#ffffff,#e3f0ff)!important;color:#0d3b8c!important}#sumBox,#sumBox label,#sumBox span{background:transparent!important;color:#0d3b8c!important}';
+document.head.appendChild(st);
+}
+let el=s;
+for(let i=0;i<4&&el;i++){el.style.setProperty('background','linear-gradient(180deg,#ffffff,#e3f0ff)','important');el=el.parentElement;}
+s.parentElement.id='sumOuter';
+s.querySelectorAll('span').forEach(x=>{if(x.textContent.includes('ساخت خودکار'))x.textContent='ساخت خودکار جمع‌بندی فعالیت‌های امروز من';});
+},300);
+</script>
 </body>
 </html>
