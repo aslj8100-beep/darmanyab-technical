@@ -5318,5 +5318,143 @@ if(v!==n.nodeValue)n.nodeValue=v;
 }
 },200);
 </script>
-</body>
+<!-- ===== دوربین و میکروفون درمانیاب ===== -->
+<input id="dyCamLive" type="file" accept="image/*" capture="environment" style="display:none">
+<input id="dyCamGallery" type="file" accept="image/*" style="display:none">
+
+<div id="dyCamMenu" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:16px;padding:18px;width:240px;text-align:center;font-family:inherit">
+    <button type="button" id="dyBtnLive" style="width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#3b82c4;color:#fff;font-size:17px">📷 زنده</button>
+    <button type="button" id="dyBtnGallery" style="width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#e8f2fa;color:#174a73;font-size:17px">🖼 گالری</button>
+    <button type="button" id="dyBtnClose" style="width:100%;padding:10px;border:0;border-radius:12px;background:#eee;font-size:15px">بستن</button>
+  </div>
+</div>
+
+<div id="dyPhotoBox" style="display:none;margin:10px;text-align:center">
+  <img id="dyPreview" style="max-width:180px;border-radius:12px">
+  <br>
+  <button type="button" id="dyDeletePhoto" style="margin-top:8px;padding:8px 18px;border:0;border-radius:10px;background:#e05252;color:#fff">حذف عکس</button>
+</div>
+
+<script>
+(function(){
+  const menu = document.getElementById('dyCamMenu');
+  const live = document.getElementById('dyCamLive');
+  const gallery = document.getElementById('dyCamGallery');
+  const box = document.getElementById('dyPhotoBox');
+  const preview = document.getElementById('dyPreview');
+
+  // --- دوربین ---
+  window.openCamera = function(){ menu.style.display = 'flex'; };
+
+  document.getElementById('dyBtnLive').onclick = function(){
+    menu.style.display = 'none';
+    live.click();
+  };
+  document.getElementById('dyBtnGallery').onclick = function(){
+    menu.style.display = 'none';
+    gallery.click();
+  };
+  document.getElementById('dyBtnClose').onclick = function(){
+    menu.style.display = 'none';
+  };
+  document.getElementById('dyDeletePhoto').onclick = function(){
+    preview.src = '';
+    box.style.display = 'none';
+    live.value = ''; gallery.value = '';
+  };
+
+  function showPhoto(input){
+    const file = input.files[0];
+    if (!file) return;
+    preview.src = URL.createObjectURL(file);
+    box.style.display = 'block';
+  }
+  live.addEventListener('change', function(){ showPhoto(live); });
+  gallery.addEventListener('change', function(){ showPhoto(gallery); });
+
+  // --- میکروفون، بدون قطع شدن بعد از ۵ ثانیه ---
+  let recognition = null;
+  let recording = false;
+  let targetField = null;
+  let finalText = '';
+  let micBtn = null;
+
+  function findField(btn){
+    let el = btn;
+    for (let i = 0; i < 6 && el; i++) {
+      const f = el.querySelector && el.querySelector('textarea, input[type="text"], input:not([type])');
+      if (f) return f;
+      el = el.parentElement;
+    }
+    return document.querySelector('textarea') ||
+           document.querySelector('input[type="text"]');
+  }
+
+  function startMic(btn){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert('با کروم باز کن، این مرورگر میکروفون رو پشتیبانی نمی‌کنه'); return; }
+
+    targetField = findField(btn);
+    if (!targetField) { alert('فیلد متن پیدا نشد'); return; }
+
+    micBtn = btn;
+    finalText = targetField.value ? targetField.value + ' ' : '';
+    recognition = new SR();
+    recognition.lang = 'fa-IR';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = function(event){
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) finalText += event.results[i][0].transcript + ' ';
+        else interim += event.results[i][0].transcript;
+      }
+      targetField.value = finalText + interim;
+      targetField.dispatchEvent(new Event('input', {bubbles:true}));
+    };
+
+    recognition.onend = function(){
+      if (recording) { try { recognition.start(); } catch(e){} }
+    };
+
+    recognition.onerror = function(event){
+      if (event.error === 'not-allowed') {
+        alert('اجازه میکروفون داده نشده');
+        stopMic();
+      }
+    };
+
+    recording = true;
+    btn.style.opacity = '0.5';
+    recognition.start();
+  }
+
+  function stopMic(){
+    recording = false;
+    if (micBtn) micBtn.style.opacity = '1';
+    if (recognition) { try { recognition.stop(); } catch(e){} }
+  }
+
+  window.toggleMic = function(){ recording ? stopMic() : startMic(document.body); };
+
+  // --- گرفتن دکمه‌های قبلی دوربین و میکروفون ---
+  document.addEventListener('click', function(e){
+    if (e.target.closest('#dyCamMenu, #dyPhotoBox')) return;
+    const btn = e.target.closest('button, a');
+    if (!btn) return;
+    const text = (btn.innerText || '').trim();
+
+    if (text.includes('📷') || text === 'دوربین') {
+      e.preventDefault(); e.stopPropagation();
+      menu.style.display = 'flex';
+    } else if (text.includes('🎤') || text === 'میکروفون') {
+      e.preventDefault(); e.stopPropagation();
+      recording ? stopMic() : startMic(btn);
+    }
+  }, true);
+})();
+</script>
+<!-- ===== پایان دوربین و میکروفون ===== --></body>
 </html>
