@@ -5305,5 +5305,18 @@ Error generating stack: `+l.message+`
 </script>
   <script data-metaai-external-links="1">(function(){function m(a){var h=a.getAttribute("href");if(!h)return;try{var u=new URL(h,document.baseURI);if(((u.protocol==="http:"||u.protocol==="https:")&&u.host!==location.host)||u.protocol==="mailto:"||u.protocol==="tel:"||u.protocol==="sms:"){a.target="_blank";a.rel="noopener noreferrer";}}catch(e){}}function s(){document.querySelectorAll("a[href]").forEach(m);}if(document.readyState!=="loading"){s();}else{document.addEventListener("DOMContentLoaded",s);}document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a){m(a);}},true);})();</script>
   <script type="application/json" data-clippy-inline-media-manifest="1">{"version":1,"slots":[]}</script>
+<script>
+setInterval(()=>{
+let w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+let n;
+while(n=w.nextNode()){
+let v=n.nodeValue;
+if(/اس[یي]/.test(v))v=v.replace(/اس[یي]/g,'برنامه‌های');
+if(/بعد\s*از\s*ظهر/.test(v))v=v.replace(/بعد\s*از\s*ظهر/g,'PM');
+if(/بعد\s*از\s*ظهر/.test(v))v=v.replace(/بعد\s*از\s*ظهر/g,'PM');
+if(v!==n.nodeValue)n.nodeValue=v;
+}
+},200);
+</script>
 </body>
 </html>
