@@ -5876,5 +5876,21 @@ out.value=vals.map((v,i)=>(i+1)+'. '+v).join('\n');
 };
 },400);
 </script>
+<script>
+setInterval(()=>{
+let s=document.getElementById('sumBox');
+if(!s)return;
+let box=s.parentElement;
+box.style.background='linear-gradient(180deg,#ffffff,#e3f0ff)';
+box.style.color='#0d3b8c';
+s.style.background='transparent';
+let label=s.querySelector('label');
+if(label){
+label.style.cssText='display:flex;align-items:center;gap:12px;font-family:inherit;font-size:21px;font-weight:bold;color:#0d3b8c;line-height:1.9;cursor:pointer;background:transparent';
+let span=label.querySelector('span');
+if(span)span.textContent='ساخت خودکار جمع‌بندی فعالیت‌های امروز من';
+}
+},400);
+</script>
 </body>
 </html>
