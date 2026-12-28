@@ -5384,5 +5384,44 @@ if(btn&&box.offsetParent!==null){btn.click();openMenu();break;}
 });
 },400);
 </script>
+<script>
+window.openMenu=function(){
+document.getElementById('myCamMenu')?.remove();
+let m=document.createElement('div');m.id='myCamMenu';
+m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center';
+m.innerHTML='<div style="background:#fff;border-radius:22px;padding:18px;width:82%;max-width:340px;display:flex;flex-direction:column;gap:12px">'
++'<button id="mcPhoto" style="padding:18px;border:0;border-radius:16px;background:#1976d2;color:#fff;font-size:20px;font-weight:bold">📷 عکس</button>'
++'<button id="mcVideo" style="padding:18px;border:0;border-radius:16px;background:#6a1b9a;color:#fff;font-size:20px;font-weight:bold">🎥 فیلم</button>'
++'<button id="mcGallery" style="padding:18px;border:0;border-radius:16px;background:#2e9e4f;color:#fff;font-size:20px;font-weight:bold">🖼️ گالری</button>'
++'<button id="mcClose" style="padding:14px;border:0;border-radius:16px;background:#eee;color:#333;font-size:17px">بستن</button></div>';
+document.body.appendChild(m);
+function pick(accept,capture){
+let inp=document.createElement('input');inp.type='file';inp.accept=accept;
+if(capture)inp.setAttribute('capture','environment');
+inp.style.display='none';document.body.appendChild(inp);
+inp.onchange=()=>{let f=inp.files[0];m.remove();inp.remove();if(!f)return;
+let url=URL.createObjectURL(f);
+document.getElementById('myPreview')?.remove();
+let p=document.createElement('div');p.id='myPreview';
+p.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
+p.innerHTML=(f.type.startsWith('video')?'<video src="'+url+'" controls autoplay style="max-width:94%;max-height:78%"></video>':'<img src="'+url+'" style="max-width:94%;max-height:78%;border-radius:14px">')
++'<button onclick="document.getElementById(\'myPreview\').remove()" style="padding:14px 44px;border:0;border-radius:14px;background:#1976d2;color:#fff;font-size:18px;font-weight:bold">بستن</button>';
+document.body.appendChild(p);};
+inp.click();
+}
+document.getElementById('mcPhoto').onclick=()=>pick('image/*',true);
+document.getElementById('mcVideo').onclick=()=>pick('video/*',true);
+document.getElementById('mcGallery').onclick=()=>pick('image/*,video/*',false);
+document.getElementById('mcClose').onclick=()=>m.remove();
+m.onclick=e=>{if(e.target===m)m.remove();};
+};
+setInterval(()=>{
+let heads=[...document.querySelectorAll('h1,h2')].filter(e=>e.offsetParent!==null).map(e=>e.textContent.trim()).filter(Boolean);
+let inside=heads.some(t=>t!=='داشبورد'&&!t.includes('فنی مهندسی')&&!t.includes('درمانیاب'));
+let all=[...document.querySelectorAll('div,header')];
+let bar=all.filter(e=>e.textContent.includes('خروج')&&e.textContent.includes('رطوبت')&&e.textContent.includes('کارشناس')).sort((a,b)=>a.innerHTML.length-b.innerHTML.length)[0];
+if(bar)bar.style.display=inside?'none':'';
+},500);
+</script>
 </body>
 </html>
