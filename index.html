@@ -5623,6 +5623,31 @@ if(v!==n.nodeValue)n.nodeValue=v;
   x.onclick = function(){ menu.style.display = 'none'; };
   inner.appendChild(x);
 })();
-</script></body>
+</script><script>
+document.addEventListener('click',function(e){
+let b=e.target.closest('button,div');
+if(!b)return;
+let t=(b.textContent||'').trim();
+if(!t.startsWith('عکس')||t.includes('فیلم')||t.includes('گالری'))return;
+let menu=b.parentElement;
+if(!menu||!menu.textContent.includes('فیلم')||!menu.textContent.includes('گالری'))return;
+e.preventDefault();e.stopPropagation();
+let inp=document.createElement('input');
+inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');
+inp.style.display='none';document.body.appendChild(inp);
+inp.onchange=function(){
+let old=[...document.querySelectorAll('input[type="file"]')].find(x=>x!==inp&&((x.accept||'').includes('image')||!(x.accept||'').includes('video')));
+if(old&&old!==inp&&inp.files.length){
+try{let dt=new DataTransfer();dt.items.add(inp.files[0]);old.files=dt.files;}catch(err){}
+old.dispatchEvent(new Event('change',{bubbles:true}));
+old.dispatchEvent(new Event('input',{bubbles:true}));
+}
+inp.remove();
+};
+inp.click();
+},true);
+</script>
+
+</body>
 </html>
 
