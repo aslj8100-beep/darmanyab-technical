@@ -5810,5 +5810,30 @@ r.start();
 }
 },400);
 </script>
+<script>
+setInterval(()=>{
+let pm=document.getElementById('pmImages');
+if(pm&&!pm.dataset.fixed){
+pm.dataset.fixed='1';
+pm.style.cssText='margin:14px auto 6px;width:94%;box-sizing:border-box;text-align:right;background:none;border:0;padding:0';
+pm.innerHTML='<div style="font-size:20px;font-weight:bold;color:#0d3b8c">تصاویر PM</div>';
+let box=pm.nextElementSibling;
+if(box){
+box.innerHTML='<button id="pmCam" style="width:100%;min-height:150px;border:0;background:none;font-size:64px;cursor:pointer">📷</button>';
+document.getElementById('pmCam').onclick=()=>{if(window.openMenu)openMenu();};
+}
+}
+document.querySelectorAll('div').forEach(el=>{
+if(el.children.length===0&&el.textContent.trim()==='تصاویر'&&el.parentElement&&el.parentElement.id!=='pmImages'){
+let box=el.parentElement;
+if(box.offsetWidth>220&&box.offsetHeight>100&&!box.dataset.camFixed){
+box.dataset.camFixed='1';
+box.innerHTML='<button class="boxCam" style="width:100%;min-height:150px;border:0;background:none;font-size:64px;cursor:pointer">📷</button>';
+box.querySelector('.boxCam').onclick=()=>{if(window.openMenu)openMenu();};
+}
+}
+});
+},400);
+</script>
 </body>
 </html>
