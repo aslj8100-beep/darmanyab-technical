@@ -5720,5 +5720,53 @@ status.parentElement.insertBefore(box,status.nextSibling);
 }
 },500);
 </script>
+<script>
+setInterval(()=>{
+let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+let nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+nodes.forEach(n=>{
+let t=n.nodeValue;
+t=t.replace('شرح کار انجام شده باقی مانده است','شرح کار انجام شده');
+t=t.replace('تصاویر انجام شده','تصاویر کار انجام شده');
+t=t.replace('عکس یا فیلم و ویس (اختیاری)','تصاویر کار انجام شده');
+t=t.replace('اسی بعد از ظهر','برنامه‌های PM');
+if(t.trim()==='اسی')t=t.replace('اسی','برنامه‌های');
+if(t.trim()==='بعد از ظهر')t=t.replace('بعد از ظهر','PM');
+t=t.replace('روش استاندارد عملیاتی','SOP تجهیزات');
+if(t.trim()==='روش')t=t.replace('روش','SOP');
+if(t.trim()==='استاندارد')t='';
+if(t.trim()==='عملیاتی')t=t.replace('عملیاتی','تجهیزات');
+n.nodeValue=t;
+});
+document.querySelectorAll('button').forEach(b=>{
+if(b.querySelector('svg')&&b.textContent.trim()==='')b.style.display='';
+});
+document.querySelectorAll('div,p,span').forEach(el=>{
+let t=el.textContent.trim();
+if(el.children.length===0&&(t.includes('دوربین و گالری فعال نیست')||t.includes('امکان بارگذاری عکس')||t.includes('لطفاً توضیحات را از طریق قابلیت ویس')||t.includes('قابلیت ویس فعال است')))el.style.display='none';
+if(t==='پیش‌نمایش عکس'){
+let box=el;
+for(let i=0;i<6&&box.parentElement;i++){box=box.parentElement;if(box.offsetWidth>220&&box.offsetHeight>100)break;}
+if(box&&!box.dataset.done2){box.dataset.done2='1';box.innerHTML='<div style="text-align:center;font-size:22px;font-weight:bold;color:#0d3b8c;padding:18px">تصاویر</div>';box.style.minHeight='120px';}
+}
+});
+let heads=[...document.querySelectorAll('h1,h2,h3,div')].map(e=>e.textContent.trim());
+if(heads.some(t=>t==='برنامه‌های PM')&&!document.getElementById('pmImages')){
+let status=null;
+document.querySelectorAll('div,p,span,label').forEach(el=>{
+let t=el.textContent.trim();
+if(!status&&el.children.length===0&&t==='وضعیت'){
+let x=el;
+for(let i=0;i<6&&x.parentElement;i++){x=x.parentElement;if(x.offsetWidth>220&&x.offsetHeight>70){status=x;break;}}
+}});
+if(status&&status.parentElement){
+let box=document.createElement('div');box.id='pmImages';
+box.style.cssText='margin:14px auto;width:94%;background:#eef5ff;border:3px solid #1565c0;border-radius:18px;padding:16px;box-sizing:border-box;text-align:center';
+box.innerHTML='<div style="font-size:21px;font-weight:bold;color:#0d3b8c">تصاویر PM</div>';
+status.parentElement.insertBefore(box,status.nextSibling);
+}
+}
+},400);
+</script>
 </body>
 </html>
