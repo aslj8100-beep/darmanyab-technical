@@ -5551,7 +5551,8 @@ if(v!==n.nodeValue)n.nodeValue=v;
   });
 
   menu.addEventListener('click', function(e){
-    const act = e.target.getAttribute('data-act');
+        const act = e.target.closest('[data-act]')?.getAttribute('data-act');
+    
     if (!act) return;
     menu.style.display = 'none';
     if (act === 'photo') inPhoto.click();
