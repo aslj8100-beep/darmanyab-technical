@@ -5614,5 +5614,67 @@ list.scrollTop=list.scrollHeight;
 });
 },500);
 </script>
+<script>
+window.__lastBox=null;
+window.addEventListener('pointerdown',e=>{
+let b=e.target.closest('button');
+let el=b||e.target;
+if(el.querySelector&&el.querySelector('svg')||b&&b.querySelector('svg')){
+let x=b||el,box=null;
+for(let i=0;i<10&&x.parentElement;i++){x=x.parentElement;
+if(x.offsetWidth>220&&(x.querySelector('textarea')||x.querySelector('input')||x.textContent.includes('پیش‌نمایش عکس'))){box=x;break;}}
+if(box)window.__lastBox=box;
+}
+},true);
+window.__lists=new WeakMap();
+setInterval(()=>{
+[...document.body.children].forEach(el=>{
+if(el.id==='myPreview'||el.id==='myMediaList2'||el.id==='myCamMenu'||el.dataset.myList)return;
+let media=el.querySelector&&el.querySelector(':scope > img, :scope > video');
+if(!media)return;
+let url=media.src,isV=media.tagName==='VIDEO';
+el.remove();
+let box=window.__lastBox;
+if(!box||!document.body.contains(box))return;
+let list=window.__lists.get(box);
+if(!list){
+list=document.createElement('div');list.dataset.myList='1';list.dataset.count='0';
+list.style.cssText='position:fixed;z-index:60;overflow-y:auto;background:rgba(255,255,255,.94);border-radius:10px;padding:4px 10px;box-sizing:border-box;direction:rtl';
+document.body.appendChild(list);
+window.__lists.set(box,list);
+function place(){
+if(!document.body.contains(box)){list.style.display='none';return;}
+let field=box.querySelector('textarea')||box;
+let r=field.getBoundingClientRect();
+list.style.display='block';
+list.style.left=(r.left+8)+'px';
+list.style.top=(r.top+r.height*0.45)+'px';
+list.style.width=(r.width-16)+'px';
+list.style.height=(r.height*0.52)+'px';
+}
+place();setInterval(place,300);window.addEventListener('scroll',place,true);
+}
+list.dataset.count=+list.dataset.count+1;
+let n=list.dataset.count;
+let time=new Date().toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'});
+let line=document.createElement('div');
+line.style.cssText='padding:7px 2px;border-bottom:1px solid #ddd;color:#1565c0;font-size:16px;cursor:pointer;text-decoration:underline;white-space:nowrap';
+line.textContent=n+'  '+(isV?'فیلم':'عکس')+'  '+time;
+line.onclick=()=>{
+let p=document.createElement('div');
+p.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;box-sizing:border-box';
+p.innerHTML=(isV?'<video src="'+url+'" controls autoplay playsinline style="max-width:96%;max-height:72%"></video>':'<img src="'+url+'" style="max-width:96%;max-height:72%;border-radius:14px">')
++'<div style="display:flex;gap:12px;width:96%;max-width:420px">'
++'<button id="mdClose4" style="flex:1;padding:16px;border:0;border-radius:14px;background:#1976d2;color:#fff;font-size:19px;font-weight:bold">بستن</button>'
++'<button id="mdDelete4" style="flex:1;padding:16px;border:0;border-radius:14px;background:#d32f2f;color:#fff;font-size:19px;font-weight:bold">🗑️ حذف</button></div>';
+document.body.appendChild(p);
+p.querySelector('#mdClose4').onclick=()=>p.remove();
+p.querySelector('#mdDelete4').onclick=()=>{p.remove();line.remove();URL.revokeObjectURL(url);};
+};
+list.appendChild(line);
+list.scrollTop=list.scrollHeight;
+});
+},200);
+</script>
 </body>
 </html>
