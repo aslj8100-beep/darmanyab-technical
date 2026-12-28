@@ -5835,5 +5835,20 @@ box.querySelector('.boxCam').onclick=()=>{if(window.openMenu)openMenu();};
 });
 },400);
 </script>
+<script>
+setInterval(()=>{
+let mic=document.getElementById('descMic');
+if(mic)mic.style.cssText='width:58px;height:58px;flex:0 0 58px;border:0;border-radius:16px;background:#0d47a1;color:#fff;font-size:24px;align-self:flex-start';
+let desc=document.getElementById('descBox');
+if(desc)desc.style.cssText='margin:14px auto;width:94%;box-sizing:border-box;direction:rtl;background:#eef5ff;border:3px solid #1565c0;border-radius:18px;padding:14px';
+document.querySelectorAll('div').forEach(el=>{
+if(el.children.length===0&&el.textContent.trim()==='تصاویر'&&!el.dataset.cam){
+el.dataset.cam='1';
+el.innerHTML='<button style="border:0;background:none;font-size:56px;cursor:pointer;padding:10px 40px">📷</button>';
+el.querySelector('button').onclick=()=>{if(window.openMenu)openMenu();};
+}
+});
+},400);
+</script>
 </body>
 </html>
