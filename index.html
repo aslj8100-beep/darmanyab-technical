@@ -5423,5 +5423,65 @@ let bar=all.filter(e=>e.textContent.includes('خروج')&&e.textContent.includes
 if(bar)bar.style.display=inside?'none':'';
 },500);
 </script>
+<script>
+let lastClose=0;
+setInterval(()=>{
+if(Date.now()-lastClose<900)return;
+document.querySelectorAll('h1,h2,h3,div,p').forEach(el=>{
+if(el.children.length===0&&el.textContent.trim()==='بارگذاری عکس و فیلم هنوز در دسترس نیست'){
+let box=el;
+for(let i=0;i<7&&box.parentElement;i++){
+box=box.parentElement;
+let btn=[...box.querySelectorAll('button')].find(b=>b.textContent.includes('بستن'));
+if(btn&&getComputedStyle(box).display!=='none'){lastClose=Date.now();btn.click();setTimeout(()=>openMenu(),150);break;}
+}
+}
+});
+},350);
+window.openMenu=function(){
+document.getElementById('myCamMenu')?.remove();
+let m=document.createElement('div');m.id='myCamMenu';
+m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center';
+m.innerHTML='<div style="background:#fff;border-radius:22px;padding:18px;width:82%;max-width:340px;display:flex;flex-direction:column;gap:12px">'
++'<button id="mcPhoto" style="padding:18px;border:0;border-radius:16px;background:#1976d2;color:#fff;font-size:20px;font-weight:bold">📷 عکس</button>'
++'<button id="mcVideo" style="padding:18px;border:0;border-radius:16px;background:#6a1b9a;color:#fff;font-size:20px;font-weight:bold">🎥 فیلم</button>'
++'<button id="mcGallery" style="padding:18px;border:0;border-radius:16px;background:#2e9e4f;color:#fff;font-size:20px;font-weight:bold">🖼️ گالری</button>'
++'<button id="mcClose" style="padding:14px;border:0;border-radius:16px;background:#eee;color:#333;font-size:17px">بستن</button></div>';
+document.body.appendChild(m);
+function pick(accept,capture){
+let inp=document.createElement('input');inp.type='file';inp.accept=accept;
+if(capture)inp.setAttribute('capture','environment');
+inp.style.display='none';document.body.appendChild(inp);
+inp.onchange=()=>{let f=inp.files[0];m.remove();inp.remove();if(!f)return;
+let url=URL.createObjectURL(f);let isV=f.type.startsWith('video');
+document.getElementById('myPreview')?.remove();
+let p=document.createElement('div');p.id='myPreview';
+p.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;box-sizing:border-box';
+p.innerHTML=(isV?'<video src="'+url+'" controls autoplay playsinline style="max-width:96%;max-height:72%"></video>':'<img src="'+url+'" style="max-width:96%;max-height:72%;border-radius:14px">')
++'<div style="display:flex;gap:12px;width:96%;max-width:420px">'
++'<button id="pvSave" style="flex:1;padding:16px;border:0;border-radius:14px;background:#2e9e4f;color:#fff;font-size:19px;font-weight:bold">✅ ثبت</button>'
++'<button id="pvDelete" style="flex:1;padding:16px;border:0;border-radius:14px;background:#d32f2f;color:#fff;font-size:19px;font-weight:bold">🗑️ حذف</button></div>';
+document.body.appendChild(p);
+document.getElementById('pvDelete').onclick=()=>{p.remove();URL.revokeObjectURL(url);};
+document.getElementById('pvSave').onclick=()=>{
+let target=null;
+document.querySelectorAll('div,p,span').forEach(e=>{if(!target&&e.children.length===0&&e.textContent.trim()==='پیش‌نمایش عکس'){let b=e;for(let i=0;i<4&&b.parentElement;i++){b=b.parentElement;if(b.offsetWidth>200){target=b;break;}}}});
+let holder=document.createElement('div');
+holder.style.cssText='position:relative;margin:10px auto;width:94%;max-width:520px;text-align:center';
+holder.innerHTML=(isV?'<video src="'+url+'" controls playsinline style="width:100%;border-radius:14px"></video>':'<img src="'+url+'" style="width:100%;border-radius:14px">')
++'<button style="margin-top:8px;padding:12px 34px;border:0;border-radius:12px;background:#d32f2f;color:#fff;font-size:17px;font-weight:bold">🗑️ حذف</button>';
+holder.querySelector('button').onclick=()=>{holder.remove();URL.revokeObjectURL(url);};
+if(target){target.innerHTML='';target.appendChild(holder);}else{document.body.appendChild(holder);}
+p.remove();
+};
+};
+inp.click();
+}
+document.getElementById('mcPhoto').onclick=()=>pick('image/*',true);
+document.getElementById('mcVideo').onclick=()=>pick('video/*',true);
+document.getElementById('mcGallery').onclick=()=>pick('image/*,video/*',false);
+document.getElementById('mcClose').onclick=()=>m.remove();
+};
+</script>
 </body>
 </html>
