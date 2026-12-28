@@ -5676,16 +5676,50 @@ list.scrollTop=list.scrollHeight;
 });
 },200);
 </script>
-</body>
 <script>
-setInterval(()=>{
-let map={'اسی بعد از ظهر':'برنامه‌های PM','اسی':'برنامه‌های','بعد از ظهر':'PM','روش استاندارد عملیاتی':'SOP تجهیزات','فنی‌واحد':'عملکرد واحد فنی','فنی مهندسی درمانی':'فنی مهندسی درمانیاب'};
-document.querySelectorAll('div,span,p,button,h1,h2,h3').forEach(el=>{
-if(el.children.length===0){
+document.addEventListener('click',e=>{
+let el=e.target.closest('div,button');
+if(!el)return;
 let t=el.textContent.trim();
-if(map[t])el.textContent=map[t];
+if(t.includes('ساعت')&&/\d{1,2}:\d{2}/.test(t)&&t.length<30){
+if(navigator.geolocation)navigator.geolocation.getCurrentPosition(()=>{},()=>{});
+document.getElementById('worldClock')?.remove();
+let zones=[['تهران','Asia/Tehran'],['دبی','Asia/Dubai'],['استانبول','Europe/Istanbul'],['لندن','Europe/London'],['پاریس','Europe/Paris'],['نیویورک','America/New_York'],['لس‌آنجلس','America/Los_Angeles'],['توکیو','Asia/Tokyo'],['پکن','Asia/Shanghai'],['سیدنی','Australia/Sydney']];
+let rows=zones.map(z=>'<div style="display:flex;justify-content:space-between;padding:12px 6px;border-bottom:1px solid #e3eaf5;font-size:18px"><span>'+z[0]+'</span><b>'+new Date().toLocaleTimeString('fa-IR',{timeZone:z[1],hour:'2-digit',minute:'2-digit'})+'</b></div>').join('');
+let m=document.createElement('div');m.id='worldClock';
+m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center';
+m.innerHTML='<div style="background:#fff;border-radius:22px;padding:20px;width:86%;max-width:380px;max-height:86%;overflow-y:auto;direction:rtl"><div style="font-size:21px;font-weight:bold;color:#0d3b8c;text-align:center;margin-bottom:8px">ساعت شهرهای جهان</div>'+rows+'<button onclick="document.getElementById(\'worldClock\').remove()" style="width:100%;margin-top:14px;padding:14px;border:0;border-radius:14px;background:#1976d2;color:#fff;font-size:18px;font-weight:bold">بستن</button></div>';
+document.body.appendChild(m);
+}
+},true);
+setInterval(()=>{
+document.querySelectorAll('div,p,span,label').forEach(el=>{
+let t=el.textContent.trim();
+if(el.children.length===0&&t.includes('عکس یا فیلم و ویس'))el.textContent='تصاویر کار انجام شده';
+if(el.children.length===0&&(t==='زمان انجام کار'||t==='زمان انجام'||t==='انتخاب ساعت')){
+let box=el;
+for(let i=0;i<4&&box.parentElement;i++){box=box.parentElement;if(box.offsetWidth>60&&box.offsetWidth<180)break;}
+if(box)box.style.display='none';
 }
 });
-},400);
+let heads=[...document.querySelectorAll('h1,h2,h3,div')].map(e=>e.textContent.trim());
+if(heads.some(t=>t==='برنامه‌های PM')&&!document.getElementById('pmImages')){
+let status=null;
+document.querySelectorAll('div,p,span,label').forEach(el=>{
+let t=el.textContent.trim();
+if(!status&&el.children.length===0&&t==='وضعیت'){
+let x=el;
+for(let i=0;i<6&&x.parentElement;i++){x=x.parentElement;if(x.offsetWidth>220&&x.offsetHeight>70){status=x;break;}}
+}});
+if(status&&status.parentElement){
+let box=document.createElement('div');box.id='pmImages';
+box.style.cssText='margin:14px auto;width:94%;background:#eef5ff;border:3px solid #1565c0;border-radius:18px;padding:16px;box-sizing:border-box;text-align:center';
+box.innerHTML='<div style="font-size:21px;font-weight:bold;color:#0d3b8c">تصاویر PM</div>';
+status.parentElement.insertBefore(box,status.nextSibling);
+}
+}
+},500);
 </script>
+</body>
+<script>
 </html>
