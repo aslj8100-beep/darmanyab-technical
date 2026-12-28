@@ -5907,5 +5907,40 @@ s.parentElement.id='sumOuter';
 s.querySelectorAll('span').forEach(x=>{if(x.textContent.includes('ساخت خودکار'))x.textContent='ساخت خودکار جمع‌بندی فعالیت‌های امروز من';});
 },300);
 </script>
+<script>
+if(!document.getElementById('themeFix')){
+let st=document.createElement('style');st.id='themeFix';
+st.textContent=`
+input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:36px!important;height:36px!important;flex:0 0 36px;background:#fff;cursor:pointer;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);box-shadow:inset 0 0 0 4px #0d47a1}
+input[type="checkbox"]:checked{background:#0d47a1;box-shadow:inset 0 0 0 4px #0d47a1,inset 0 0 0 10px #fff}
+#sumOuter,#descBox{clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);background:linear-gradient(180deg,#ffffff,#e3f0ff)!important;box-shadow:inset 0 0 0 4px #0d47a1!important;border:0!important;border-radius:0!important}
+#sumText{clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);background:linear-gradient(180deg,#ffffff,#e3f0ff)!important;box-shadow:inset 0 0 0 3px #0d47a1!important;border:0!important;border-radius:0!important}
+textarea,input[type="text"],input:not([type]),select{clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);background:linear-gradient(180deg,#ffffff,#e3f0ff)!important;box-shadow:inset 0 0 0 3px #0d47a1!important;border:0!important;border-radius:0!important}
+`;
+document.head.appendChild(st);
+}
+setInterval(()=>{
+document.querySelectorAll('button').forEach(b=>{
+if(b.offsetWidth>95||b.offsetHeight>95)return;
+let isCam=b.textContent.includes('📷')||b.innerHTML.includes('camera')||b.querySelector('svg');
+if(!isCam)return;
+let el=b,near=false;
+for(let i=0;i<4&&el;i++){el=el.parentElement;if(el&&el.querySelector('textarea')){near=true;break;}}
+let label=b.getAttribute('aria-label')||b.title||'';
+if(near&&(b.textContent.includes('📷')||label.includes('دوربین')||label.includes('عکس')||b.innerHTML.toLowerCase().includes('camera')))b.style.display='none';
+});
+document.querySelectorAll('textarea').forEach(t=>{
+let el=t;
+for(let i=0;i<3&&el;i++){el=el.parentElement;
+if(el){let bs=[...el.querySelectorAll('button')].filter(b=>b.offsetWidth>0&&b.offsetWidth<95&&b.offsetHeight<95);
+if(bs.length>=2){bs.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);bs[0].style.display='none';break;}}}
+});
+let s=document.getElementById('sumBox');
+if(s){
+s.querySelectorAll('span').forEach(x=>{if(x.textContent.includes('ساخت خودکار')){x.textContent='ساخت خودکار جمع‌بندی فعالیت‌ها';x.style.fontSize='17px';}});
+let l=s.querySelector('label');if(l)l.style.fontSize='17px';
+}
+},300);
+</script>
 </body>
 </html>
