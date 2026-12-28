@@ -5483,5 +5483,26 @@ document.getElementById('mcGallery').onclick=()=>pick('image/*,video/*',false);
 document.getElementById('mcClose').onclick=()=>m.remove();
 };
 </script>
+<script>
+window.__insideMenu=false;
+const menuNames=['ثبت فعالیت روزانه','برنامه‌های PM','برنامه های PM','تجهیزات واحد فنی','عملکرد واحد فنی','SOP تجهیزات','خدمات پیمانکار','آموزش','پروژه‌های فنی','پروژه های فنی'];
+document.addEventListener('click',e=>{
+let t=(e.target.closest('button,div,a')?.textContent||'').trim();
+if(t==='داشبورد'||t.endsWith('داشبورد')&&t.length<20){window.__insideMenu=false;return;}
+if(menuNames.some(n=>t.includes(n))&&t.length<60){window.__insideMenu=true;}
+},true);
+setInterval(()=>{
+let all=[...document.querySelectorAll('div,header')];
+let bar=all.filter(e=>e.textContent.includes('خروج')&&e.textContent.includes('رطوبت')&&e.textContent.includes('کارشناس')&&e.textContent.includes('ساعت')).sort((a,b)=>a.innerHTML.length-b.innerHTML.length)[0];
+if(bar){
+let target=bar;
+for(let i=0;i<3&&target.parentElement;i++){
+let p=target.parentElement;
+if(p.textContent.includes('خروج')&&p.textContent.includes('رطوبت')&&p.offsetHeight<180)target=p;else break;
+}
+target.style.setProperty('display',window.__insideMenu?'none':'','important');
+}
+},300);
+</script>
 </body>
 </html>
