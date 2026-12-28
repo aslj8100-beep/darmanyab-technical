@@ -5389,5 +5389,44 @@ if(box)box.appendChild(holder);else document.body.appendChild(holder);
 setTimeout(()=>holder.scrollIntoView({behavior:'smooth',block:'center'}),200);
 },true);
 </script>
+<script>
+window.addEventListener('click',e=>{
+if(e.target.id!=='pvSave')return;
+e.preventDefault();e.stopImmediatePropagation();e.stopPropagation();
+let media=document.querySelector('#myPreview video, #myPreview img');
+if(!media)return;
+let url=media.src,isV=media.tagName==='VIDEO';
+document.getElementById('myPreview')?.remove();
+let holder=document.createElement('div');
+holder.style.cssText='position:fixed;z-index:60;text-align:center;pointer-events:none';
+holder.innerHTML=(isV?'<video src="'+url+'" controls playsinline style="width:100%;height:82%;object-fit:contain;border-radius:12px;pointer-events:auto"></video>':'<img src="'+url+'" style="width:100%;height:82%;object-fit:contain;border-radius:12px">')
++'<br><button style="margin-top:4px;padding:8px 28px;border:0;border-radius:10px;background:#d32f2f;color:#fff;font-size:15px;font-weight:bold;pointer-events:auto">🗑️ حذف</button>';
+document.body.appendChild(holder);
+function findBox(){
+let box=null;
+document.querySelectorAll('div,p,span').forEach(el=>{
+let t=el.textContent.trim();
+if(!box&&t.includes('پیش‌نمایش عکس')&&t.length<40){
+let x=el;
+for(let i=0;i<6&&x.parentElement;i++){x=x.parentElement;if(x.offsetWidth>220&&x.offsetHeight>90){box=x;break;}}
+}});
+return box;
+}
+function place(){
+let box=findBox();if(!box){holder.style.display='none';return;}
+let r=box.getBoundingClientRect();
+holder.style.display='block';
+holder.style.left=(r.left+8)+'px';
+holder.style.top=(r.top+8)+'px';
+holder.style.width=(r.width-16)+'px';
+holder.style.height=(r.height-16)+'px';
+}
+place();
+let iv=setInterval(place,300);
+window.addEventListener('scroll',place,true);
+holder.querySelector('button').onclick=()=>{clearInterval(iv);holder.remove();URL.revokeObjectURL(url);};
+setTimeout(()=>{let box=findBox();if(box)box.scrollIntoView({behavior:'smooth',block:'center'});},200);
+},true);
+</script>
 </body>
 </html>
