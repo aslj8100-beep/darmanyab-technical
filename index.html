@@ -5582,6 +5582,47 @@ if(v!==n.nodeValue)n.nodeValue=v;
   }, true);
 })();
 </script>
-</body>
+<script>
+(function(){
+  const photoBtn = document.querySelector('button[data-act="photo"]');
+  if (!photoBtn) return;
+  const inner = photoBtn.parentElement;
+  const menu = inner.parentElement;
+
+  // حذف ضربدر بالای منو و دکمه بستن قبلی
+  inner.querySelectorAll('button').forEach(function(b){
+    if (b.textContent.trim() === '❌' || b.getAttribute('data-act') === 'close') b.remove();
+  });
+
+  // قاب منو، کوچیک‌تر و هم‌تم با اپ
+  inner.style.cssText = 'position:relative;background:linear-gradient(160deg,#ffffff,#e8f2fa);' +
+    'border:1px solid #c7dff2;border-radius:18px;padding:14px;width:190px;text-align:center;' +
+    'box-shadow:0 10px 30px rgba(23,74,115,.25)';
+
+  const icons = {
+    photo: [STRIPPED 220 bytes],
+    video: [STRIPPED 230 bytes],
+    gallery: [STRIPPED 265 bytes]
+  };
+  const labels = { photo: 'تصویر', video: 'فیلم', gallery: 'گالری' };
+
+  inner.querySelectorAll('button[data-act]').forEach(function(b){
+    const act = b.getAttribute('data-act');
+    b.innerHTML = icons[act] + '<span>' + labels[act] + '</span>';
+    b.style.cssText = 'width:100%;padding:9px;margin-bottom:8px;border:1px solid #c7dff2;' +
+      'border-radius:12px;background:#ffffff;color:#174a73;font-size:15px;' +
+      'display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer';
+  });
+
+  // ضربدر زیر هر سه کادر
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.textContent = '❌';
+  x.style.cssText = 'width:100%;padding:6px;border:0;border-radius:12px;background:none;' +
+    'font-size:16px;cursor:pointer';
+  x.onclick = function(){ menu.style.display = 'none'; };
+  inner.appendChild(x);
+})();
+</script></body>
 </html>
 
