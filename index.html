@@ -5353,5 +5353,22 @@ function showArc(){
     </div>`).join(''):'<p style="text-align:center">هنوز عکسی نیست</p>';
 }
 function delArc(i){arc.splice(i,1);localStorage.setItem('darmanyab_arc',JSON.stringify(arc));showArc()}
-</script></body>
+</script><script>
+new MutationObserver(()=>{
+document.querySelectorAll('div,h1,h2,h3,p').forEach(el=>{
+if(el.textContent.trim().startsWith('بارگذاری عکس و فیلم هنوز')){
+let p=el;
+for(let i=0;i<8&&p.parentElement;i++){
+p=p.parentElement;
+if(getComputedStyle(p).position==='fixed')break;
+}
+if(p.style.display!=='none'){
+p.style.display='none';
+openMenu();
+}
+}
+});
+}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+</script>
+</body>
 </html>
