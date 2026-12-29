@@ -5498,21 +5498,6 @@ if(v!==n.nodeValue)n.nodeValue=v;
 
   document.body.appendChild(menu);
   function boxFor(btn){
-    let el = btn, holder = null, field = null;
-    for (let i = 0; i < 7 && el; i++) {
-      if (el.querySelector) {
-        field = el.querySelector('textarea, input:not([type="file"]), select');
-        if (field) { holder = el; break; }
-      }
-      el = el.parentElement;
-    }
-    if (!holder) holder = btn.parentElement;
-  let currentBox = null;
-  if (!document.getElementById('dyMediaCss')) {
-    const st = document.createElement('style');
-    st.id = 'dyMediaCss';
-    st.textContent = '.dyMediaBox>div{width:60px!important}.dyMediaBox img,.dyMediaBox video{width:60px!important;height:60px!important}';
-    document.head.appendChild(st);
   function boxFor(btn){
     let el = btn, holder = null, field = null;
     for (let i = 0; i < 7 && el; i++) {
