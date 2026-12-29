@@ -5497,13 +5497,13 @@ if(v!==n.nodeValue)n.nodeValue=v;
     '</div>';
 
   document.body.appendChild(menu);
-
-  let currentBox = null;
-
   function boxFor(btn){
-    let el = btn, holder = null;
+    let el = btn, holder = null, field = null;
     for (let i = 0; i < 7 && el; i++) {
-      if (el.querySelector && el.querySelector('textarea')) { holder = el; break; }
+      if (el.querySelector) {
+        field = el.querySelector('textarea, input:not([type="file"]), select');
+        if (field) { holder = el; break; }
+      }
       el = el.parentElement;
     }
     if (!holder) holder = btn.parentElement;
@@ -5512,13 +5512,18 @@ if(v!==n.nodeValue)n.nodeValue=v;
     if (!box) {
       box = document.createElement('div');
       box.className = 'dyMediaBox';
-      box.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin:10px 0';
-      const field = holder.querySelector('textarea');
-      if (field && field.parentElement === holder) field.after(box);
-      else holder.appendChild(box);
+      box.style.cssText = 'display:flex;flex-direction:column;gap:10px;margin:0 0 0 10px;width:124px;flex:0 0 124px';
+      if (field && field.parentElement === holder) {
+        field.style.flex = '1 1 auto';
+        field.style.minWidth = '0';
+        field.after(box);
+      } else {
+        holder.appendChild(box);
+      }
     }
     return box;
   }
+
 
   function addMedia(file){
     if (!file || !currentBox) return;
