@@ -5312,6 +5312,8 @@ let n;
 while(n=w.nextNode()){
 let v=n.nodeValue;
 if(/اس[یي]/.test(v))v=v.replace(/اس[یي]/g,'برنامه‌های');
+ if(/هشتم/.test(v))v=v.replace(/هشتم/g,'برنامه‌های');
+ 
 if(/بعد\s*از\s*ظهر/.test(v))v=v.replace(/بعد\s*از\s*ظهر/g,'PM');
 if(/بعد\s*از\s*ظهر/.test(v))v=v.replace(/بعد\s*از\s*ظهر/g,'PM');
 if(v!==n.nodeValue)n.nodeValue=v;
