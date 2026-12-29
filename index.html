@@ -5638,7 +5638,22 @@ document.querySelectorAll('button[data-act="photo"]').forEach(function(photoBtn)
 
 </script>
 
-  
+  <script>
+(function(){
+  function fixPM(){
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while (node = walker.nextNode()) {
+      if (node.nodeValue && node.nodeValue.includes('هشتم')) {
+        node.nodeValue = node.nodeValue.replace(/هشتم\s*PM/g, 'برنامه‌های PM');
+      }
+    }
+  }
+  fixPM();
+  new MutationObserver(fixPM).observe(document.body, {childList:true, subtree:true});
+})();
+</script>
+
 </body>
 </html>
 
