@@ -5589,7 +5589,8 @@ if(v!==n.nodeValue)n.nodeValue=v;
 <script>
 (function(){var dyT=setInterval(function(){
 
-  const photoBtn = document.querySelector('button[data-act="photo"]');
+  const photoBtn = document.querySelector('#dyCamMenu button[data-act="photo"]');
+
   if (!photoBtn || photoBtn.textContent.indexOf('تصویر') > -1) return;
 
   const inner = photoBtn.parentElement;
