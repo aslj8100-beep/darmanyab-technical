@@ -5589,7 +5589,9 @@ if(v!==n.nodeValue)n.nodeValue=v;
 </script>
 <script>
 (function(){var dyT=setInterval(function(){
-const _pb=document.querySelectorAll('button[data-act="photo"]');const photoBtn=_pb[_pb.length-1];
+
+const photoBtn = document.querySelector('button[data-act="photo"]');
+
 
   if (!photoBtn || photoBtn.textContent.indexOf('تصویر') > -1) return;
   
