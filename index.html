@@ -5488,13 +5488,14 @@ if(v!==n.nodeValue)n.nodeValue=v;
   const menu = document.createElement('div');
     menu.id = 'dyCamMenu';
   menu.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999999;align-items:center;justify-content:center';
-  menu.innerHTML =
-    '<div style="background:#fff;border-radius:16px;padding:18px;width:240px;text-align:center">' +
-    '<button type="button" data-act="photo" style="width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#3b82c4;color:#fff;font-size:17px">📷 عکس</button>' +
-    '<button type="button" data-act="video" style="width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#2e7d6b;color:#fff;font-size:17px">🎥 فیلم</button>' +
-    '<button type="button" data-act="gallery" style="width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#e8f2fa;color:#174a73;font-size:17px">🖼 گالری</button>' +
-    '<button type="button" data-act="close" style="width:100%;padding:10px;border:0;border-radius:12px;background:#eee;font-size:15px">بستن</button>' +
+    menu.innerHTML =
+    '<div style="position:relative;background:linear-gradient(160deg,#ffffff,#e8f2fa);border:1px solid #c7dff2;border-radius:18px;padding:14px;width:170px;text-align:center;box-shadow:0 10px 30px rgba(23,74,115,.25)">' +
+    '<button type="button" data-act="photo" style="width:100%;padding:9px;margin-bottom:8px;border:1px solid #c7dff2;border-radius:12px;background:#ffffff;color:#174a73;font-size:15px;cursor:pointer">تصویر</button>' +
+    '<button type="button" data-act="video" style="width:100%;padding:9px;margin-bottom:8px;border:1px solid #c7dff2;border-radius:12px;background:#ffffff;color:#174a73;font-size:15px;cursor:pointer">فیلم</button>' +
+    '<button type="button" data-act="gallery" style="width:100%;padding:9px;margin-bottom:8px;border:1px solid #c7dff2;border-radius:12px;background:#ffffff;color:#174a73;font-size:15px;cursor:pointer">گالری</button>' +
+    '<button type="button" data-act="close" style="width:100%;padding:9px;border:1px solid #c7dff2;border-radius:12px;background:#e8f2fa;color:#174a73;font-size:15px;cursor:pointer">✖ بستن</button>' +
     '</div>';
+
   document.body.appendChild(menu);
 
   let currentBox = null;
