@@ -5590,7 +5590,8 @@ if(v!==n.nodeValue)n.nodeValue=v;
 <script>
 (function(){var dyT=setInterval(function(){
 
-const photoBtn = document.querySelector('button[data-act="photo"]');
+document.querySelectorAll('button[data-act="photo"]').forEach(function(photoBtn){
+
 
 
   if (!photoBtn || photoBtn.textContent.indexOf('تصویر') > -1) return;
