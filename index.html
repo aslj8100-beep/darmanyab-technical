@@ -5635,45 +5635,6 @@ document.querySelectorAll('button[data-act="photo"]').forEach(function(photoBtn)
   inner.insertAdjacentHTML('beforeend','<button type="button" data-act="close" style="width:100%;padding:9px;border:1px solid #c7dff2;border-radius:12px;background:#e8f2fa;color:#174a73;font-size:15px;cursor:pointer">✖ بستن</button>');
   });},300);})();
 
-
-</script>
-
-  <script>
-(function(){
-  function fixPM(){
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let node;
-    while (node = walker.nextNode()) {
-      if (node.nodeValue && node.nodeValue.includes('هشتم')) {
-        node.nodeValue = node.nodeValue.replace(/هشتم\s*PM/g, 'برنامه‌های PM');
-      }
-    }
-  }
-  fixPM();
-  new MutationObserver(fixPM).observe(document.body, {childList:true, subtree:true});
-})();
-</script>
-<script>
-(function(){
-  function fixPM(){
-    document.querySelectorAll('body *').forEach(function(el){
-      if (el.children.length === 0 && el.textContent && el.textContent.includes('هشتم')) {
-        el.textContent = el.textContent.replace(/هشتم/g, 'برنامه‌های');
-      }
-    });
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let node;
-    while (node = walker.nextNode()) {
-      if (node.nodeValue && node.nodeValue.includes('هشتم')) {
-        node.nodeValue = node.nodeValue.replace(/هشتم/g, 'برنامه‌های');
-      }
-    }
-  }
-  fixPM();
-  setInterval(fixPM, 500);
-})();
-</script>
-
 </body>
 </html>
 
