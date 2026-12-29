@@ -5312,7 +5312,8 @@ let w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
 let n;
 while(n=w.nextNode()){
 let v=n.nodeValue;
-if(/اس[یي]/.test(v))v=v.replace(/اس[یي]/g,'برنامه‌های');
+if(/اسی بعدازظهر/.test(v))v=v.replace(/اسی بعدازظهر/g,'برنامه‌های PM');
+
  if(/هشتم/.test(v))v=v.replace(/هشتم/g,'برنامه‌های');
  if(/شناسه نوسازی/.test(v))v=v.replace(/شناسه نوسازی/g,'شناسه تجهیز');
 if(/محل ریسک/.test(v))v=v.replace(/محل ریسک/g,'محل استقرار تجهیز');
@@ -5320,7 +5321,6 @@ if(/محل ریسک/.test(v))v=v.replace(/محل ریسک/g,'محل استقرا
 if(/توضیح تحریک/.test(v))v=v.replace(/توضیح تحریک/g,'توضیح تجهیز');
 if(/تصاویر متحرک/.test(v))v=v.replace(/تصاویر متحرک/g,'تصاویر تجهیز');
 
-  
 if(/بعد\s*از\s*ظهر/.test(v))v=v.replace(/بعد\s*از\s*ظهر/g,'PM');
 if(/بعد\s*از\s*ظهر/.test(v))v=v.replace(/بعد\s*از\s*ظهر/g,'PM');
 if(v!==n.nodeValue)n.nodeValue=v;
