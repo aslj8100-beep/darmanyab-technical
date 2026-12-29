@@ -5529,10 +5529,22 @@ if(v!==n.nodeValue)n.nodeValue=v;
     if (!holder) holder = btn.parentElement;
 
     let box = holder.querySelector(':scope > .dyMediaBox');
+  function boxFor(btn){
+    let el = btn, holder = null, field = null;
+    for (let i = 0; i < 7 && el; i++) {
+      if (el.querySelector) {
+        field = el.querySelector('textarea, input:not([type="file"]), select');
+        if (field) { holder = el; break; }
+      }
+      el = el.parentElement;
+    }
+    if (!holder) holder = btn.parentElement;
+
+    let box = holder.querySelector(':scope > .dyMediaBox');
     if (!box) {
       box = document.createElement('div');
       box.className = 'dyMediaBox';
-      box.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin:0 0 0 8px;width:68px;flex:0 0 68px';
+      box.style.cssText = 'display:flex;flex-direction:column;gap:10px;margin:0 0 0 10px;width:124px;flex:0 0 124px';
       if (field && field.parentElement === holder) {
         field.style.flex = '1 1 auto';
         field.style.minWidth = '0';
@@ -5543,6 +5555,7 @@ if(v!==n.nodeValue)n.nodeValue=v;
     }
     return box;
   }
+
 
 
 
