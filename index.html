@@ -5326,7 +5326,8 @@ if(/فنی‌واحد/.test(v))v=v.replace(/فنی‌واحد/g,'عملکرد و
 
 if(v!==n.nodeValue)n.nodeValue=v;
 }
-},200);
+};let o=new MutationObserver(()=>{o.disconnect();f();o.observe(document.body,{childList:true,subtree:true,characterData:true});});f();o.observe(document.body,{childList:true,subtree:true,characterData:true});
+
 </script>
 <!-- ===== دوربین و میکروفون درمانیاب ===== -->
 <input id="dyCamLive" type="file" accept="image/*" capture="environment" style="display:none">
