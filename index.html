@@ -5312,9 +5312,7 @@ let w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
 let n;
 while(n=w.nextNode()){
 let v=n.nodeValue;
-v=v.replace(/اسی/g,'برنامه‌های').replace(/بعد\s*از\s*ظهر/g,'PM').replace(/هشتم/g,'برنامه‌های');
-
-
+v=v.replace(/اسی/g,'برنامه‌های').replace(/بعد\s*از\s*ظهر/g,'PM').replace(/هشتم/g,'برنامه‌های').replace(/خارج/g,'خروج');
 
  if(/روش استاندارد عملیاتی/.test(v))v=v.replace(/روش استاندارد عملیاتی/g,'SOP تجهیز');
  if(/شناسه نوسازی/.test(v))v=v.replace(/شناسه نوسازی/g,'شناسه تجهیز');
