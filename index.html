@@ -5312,7 +5312,7 @@ let w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
 let n;
 while(n=w.nextNode()){
 let v=n.nodeValue;
-if(/اسی بعدازظهر/.test(v))v=v.replace(/اسی بعدازظهر/g,'برنامه‌های PM');
+if(/اسی PM/.test(v))v=v.replace(/اسی PM/g,'برنامه‌های PM');
 
  if(/هشتم/.test(v))v=v.replace(/هشتم/g,'برنامه‌های');
  if(/شناسه نوسازی/.test(v))v=v.replace(/شناسه نوسازی/g,'شناسه تجهیز');
