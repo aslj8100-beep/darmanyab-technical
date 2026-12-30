@@ -5321,8 +5321,8 @@ if(/محل ریسک/.test(v))v=v.replace(/محل ریسک/g,'محل استقرا
 if(/توضیح تحریک/.test(v))v=v.replace(/توضیح تحریک/g,'توضیح تجهیز');
 if(/تصاویر متحرک/.test(v))v=v.replace(/تصاویر متحرک/g,'تصاویر تجهیز');
 
-if(/بعد\s*از\s*ظهر/.test(v))v=v.replace(/بعد\s*از\s*ظهر/g,'PM');
-  
+if(/فنی‌واحد/.test(v))v=v.replace(/فنی‌واحد/g,'عملکرد واحد فنی');
+
 if(v!==n.nodeValue)n.nodeValue=v;
 }
 },200);
