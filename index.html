@@ -5646,6 +5646,90 @@ document.querySelectorAll('button[data-act="photo"]').forEach(function(photoBtn)
   inner.insertAdjacentHTML('beforeend','<button type="button" data-act="close" style="width:100%;padding:9px;border:1px solid #c7dff2;border-radius:12px;background:#e8f2fa;color:#174a73;font-size:15px;cursor:pointer">✖ بستن</button>');
   });},300);})();
 
+<style>
+#dyLogin{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#0783e8;font-family:Tahoma,Arial,sans-serif}
+#dyLogin:before{content:"";position:absolute;inset:-40px;background:url(login.jpg) center/cover;filter:blur(18px) saturate(1.2)}
+#dyStage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100vw,76.11dvh);height:max(100dvh,131.39vw)}
+@media(min-aspect-ratio:1/1){#dyStage{width:76.11dvh;height:100dvh}}
+#dyStage>img{width:100%;height:100%;display:block}
+.dyShape{position:absolute;background:#0876d6;clip-path:polygon(3.5% 0,96.5% 0,100% 50%,96.5% 100%,3.5% 100%,0 50%);filter:drop-shadow(0 3px 5px rgba(0,40,90,.45))}
+.dyInner{position:absolute;inset:3px;background:linear-gradient(180deg,#fff,#dff2ff 55%,#bfe6ff);clip-path:polygon(3.5% 0,96.5% 0,100% 50%,96.5% 100%,3.5% 100%,0 50%);display:flex;align-items:center;box-sizing:border-box;color:#073a7a;font-weight:900;direction:rtl}
+.dyField{left:12.3%;width:75.2%;height:8.45%}
+.dyField .dyInner{padding:0 6% 0 9%;gap:10px}
+.dyField svg{width:26px;height:26px;fill:#073a7a;flex:none}
+.dyField span{font-size:clamp(16px,2.9dvh,27px);white-space:nowrap}
+.dyField input{flex:1;min-width:0;background:transparent;border:0;outline:0;text-align:right;direction:rtl;color:#073a7a;font:inherit;font-size:clamp(16px,2.9dvh,27px)}
+.dyBtn{cursor:pointer}
+.dyBtn .dyInner{justify-content:center;gap:10px;font-size:clamp(16px,2.9dvh,27px)}
+.dyBtn svg{width:30px;height:30px;fill:none;stroke:#073a7a;stroke-width:2.4;stroke-linecap:round}
+#dyErr{position:absolute;top:61.2%;width:100%;text-align:center;color:#fff;font-weight:900;text-shadow:0 1px 5px #003;direction:rtl}
+</style>
+<div id="dyLogin"><div id="dyStage">
+<img src="login.jpg">
+<div class="dyShape dyField" style="top:41.3%"><div class="dyInner">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3 21c1-4.5 4.5-7 9-7s8 2.5 9 7z"/></svg>
+<span>نام کاربری</span><input id="dyUser" autocomplete="username">
+</div></div>
+<div class="dyShape dyField" style="top:52.15%"><div class="dyInner">
+<svg viewBox="0 0 24 24"><path d="M6 11V8a6 6 0 0 1 12 0v3h2v10H4V11h2zm3 0h6V8a3 3 0 0 0-6 0v3z"/></svg>
+<span>رمز عبور</span><input id="dyPass" type="password" autocomplete="current-password">
+</div></div>
+<div id="dyErr"></div>
+<button class="dyShape dyBtn" id="dyGo" style="top:63.57%;left:17.1%;width:65.7%;height:9.59%;border:0;padding:0">
+<span class="dyInner">ورود
+<svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>
+</span></button>
+<button class="dyShape dyBtn" id="dyFinger" style="top:74.91%;left:34.6%;width:30.7%;height:10.01%;border:0;padding:0">
+<span class="dyInner">
+<svg viewBox="0 0 24 24" style="width:38px;height:38px"><path d="M12 11a3 3 0 0 1 3 3c0 2-.5 4-1.5 6M9 14c0 2.5-.5 4.5-1.5 6.5M6.5 10A6 6 0 0 1 18 12c0 3-.5 5.5-1.5 8M4 13c.3-4 3.5-7 8-7"/></svg>
+</span></button>
+</div></div>
+<script>
+(function(){
+var all=document.querySelectorAll('#dyLogin');
+for(var i=0;i<all.length-1;i++)all[i].remove();
+var box=all[all.length-1],err=box.querySelector('#dyErr');
+function olds(){
+  var i=[].slice.call(document.querySelectorAll('input')).filter(function(x){return !box.contains(x)});
+  var p=i.filter(function(x){return x.type==='password'})[0];
+  return {u:i.filter(function(x){return x!==p&&['text','email',''].indexOf(x.type)>-1})[0],p:p};
+}
+function setV(e,v){if(e){e.focus();e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}}
+function done(){var o=olds();if(!o.p||o.p.offsetParent===null){box.remove();return true}return false}
+function go(){
+  var u=box.querySelector('#dyUser').value.trim(),p=box.querySelector('#dyPass').value;
+  if(!u||!p){err.textContent='نام کاربری و رمز عبور را وارد کنید';return}
+  localStorage.dyU=u;localStorage.dyP=p;
+  var o=olds();setV(o.u,u);setV(o.p,p);
+  var b=[].slice.call(document.querySelectorAll('button,input[type=submit]')).filter(function(x){return !box.contains(x)});
+  b=b.filter(function(x){return /ورود|login/i.test(x.innerText||x.value||'')})[0]||b[0];
+  if(b)b.click();
+  var n=0,t=setInterval(function(){if(done()||++n>20){clearInterval(t);if(n>20)err.textContent='نام کاربری یا رمز عبور اشتباه است'}},300);
+}
+box.querySelector('#dyGo').onclick=go;
+box.querySelector('#dyPass').onkeydown=function(e){if(e.key==='Enter')go()};
+box.querySelector('#dyFinger').onclick=async function(){
+  try{
+    if(!window.PublicKeyCredential||!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())throw 0;
+    var ch=crypto.getRandomValues(new Uint8Array(32)),id=localStorage.dyFinger;
+    if(!id){
+      var c=await navigator.credentials.create({publicKey:{challenge:ch,rp:{name:'DarmanYab'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'user',displayName:'user'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'}}});
+      localStorage.dyFinger=btoa(String.fromCharCode.apply(null,new Uint8Array(c.rawId)));
+      err.textContent='اثر انگشت ثبت شد، دوباره بزنید';return;
+    }
+    var raw=Uint8Array.from(atob(id),function(c){return c.charCodeAt(0)});
+    await navigator.credentials.get({publicKey:{challenge:ch,allowCredentials:[{type:'public-key',id:raw}],userVerification:'required'}});
+    if(localStorage.dyU&&localStorage.dyP){
+      box.querySelector('#dyUser').value=localStorage.dyU;
+      box.querySelector('#dyPass').value=localStorage.dyP;go();
+    }else err.textContent='اول یک بار با رمز وارد شوید';
+  }catch(e){err.textContent='اثر انگشت فعال نشد'}
+};
+done();
+})();
+</script>
+
+  
 </body>
 </html>
 
