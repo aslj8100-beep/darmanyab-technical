@@ -5312,7 +5312,8 @@ let w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
 let n;
 while(n=w.nextNode()){
 let v=n.nodeValue;
-if(/(اسی\s*بعد\s*از\s*ظهر|هشتم\s*PM)/.test(v))v=v.replace(/(اسی\s*بعد\s*از\s*ظهر|هشتم\s*PM)/g,'برنامه‌های PM');
+v=v.replace(/اسی/g,'برنامه‌های').replace(/بعد\s*از\s*ظهر/g,'PM').replace(/هشتم/g,'برنامه‌های');
+
 
 
  if(/روش استاندارد عملیاتی/.test(v))v=v.replace(/روش استاندارد عملیاتی/g,'SOP تجهیز');
