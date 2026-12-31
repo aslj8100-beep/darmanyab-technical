@@ -6,10 +6,10 @@
 function WrappedSR(){this.lang='fa-IR';this.continuous=true;this.interimResults=true;this.maxAlternatives=1;this.onresult=null;this.onerror=null;this.onend=null;this.onstart=null;this._keep=false;this._real=null;this._timer=null;}
 WrappedSR.prototype._launch=function(){var self=this;if(!self._keep)return;var r;try{r=new RealSR();}catch(e){self._timer=setTimeout(function(){self._launch();},700);return;}self._real=r;r.lang=self.lang||'fa-IR';r.continuous=true;r.interimResults=self.interimResults;r.maxAlternatives=self.maxAlternatives||1;
 r.onresult=function(ev){if(self.onresult)self.onresult(ev);};
-r.onerror=function(ev){var err=ev&&ev.error;if(err==='not-allowed'||err==='service-not-allowed'){self._keep=false;if(self.onerror)self.onerror(ev);if(self.onend)self.onend(ev);}};
-r.onend=function(ev){if(self._keep){self._timer=setTimeout(function(){self._launch();},100);}else if(self.onend){self.onend(ev);}};
+r.onerror=function(ev){var err=ev&&ev.error;if(err==='not-allowed'||err==='service-not-allowed'){self._keep=false;if(self.onerror)self.onerror(ev);if(self.onend)self.onend(ev);}else if(err==='network'||err==='audio-capture'){self._wait=1500;}};
+r.onend=function(ev){if(self._keep){var w=self._wait||100;self._wait=0;self._timer=setTimeout(function(){self._launch();},w);}else if(self.onend){self.onend(ev);}};
 try{r.start();if(self.onstart)self.onstart();}catch(e){self._timer=setTimeout(function(){self._launch();},700);}};
-WrappedSR.prototype.start=function(){this._keep=true;this._launch();};
+WrappedSR.prototype.start=function(){if(this._keep)return;if(window.__dyActiveMic&&window.__dyActiveMic!==this)window.__dyActiveMic.stop();window.__dyActiveMic=this;this._keep=true;this._launch();};
 WrappedSR.prototype.stop=function(){this._keep=false;if(this._timer)clearTimeout(this._timer);if(this._real){try{this._real.stop();}catch(e){}}};
 WrappedSR.prototype.abort=function(){this._keep=false;if(this._timer)clearTimeout(this._timer);if(this._real){try{this._real.abort();}catch(e){}}};
 window.SpeechRecognition=WrappedSR;window.webkitSpeechRecognition=WrappedSR;})();
