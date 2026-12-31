@@ -5,11 +5,13 @@
 (function(){var RealSR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!RealSR||window.__dyMicWrapped)return;window.__dyMicWrapped=true;
 function WrappedSR(){this.lang='fa-IR';this.continuous=true;this.interimResults=true;this.maxAlternatives=1;this.onresult=null;this.onerror=null;this.onend=null;this.onstart=null;this._keep=false;this._real=null;this._timer=null;}
 WrappedSR.prototype._launch=function(){var self=this;if(!self._keep)return;var r;try{r=new RealSR();}catch(e){self._timer=setTimeout(function(){self._launch();},700);return;}self._real=r;r.lang=self.lang||'fa-IR';r.continuous=true;r.interimResults=self.interimResults;r.maxAlternatives=self.maxAlternatives||1;
-r.onresult=function(ev){if(self.onresult)self.onresult(ev);};
+r.onresult=function(ev){self._lastResult=Date.now();if(self.onresult)self.onresult(ev);};
 r.onerror=function(ev){var err=ev&&ev.error;if(err==='not-allowed'||err==='service-not-allowed'){self._keep=false;if(self.onerror)self.onerror(ev);if(self.onend)self.onend(ev);}};
 r.onend=function(ev){if(self._keep){self._timer=setTimeout(function(){self._launch();},100);}else if(self.onend){self.onend(ev);}};
-try{r.start();if(self.onstart)self.onstart();}catch(e){self._timer=setTimeout(function(){self._launch();},700);}};
-WrappedSR.prototype.start=function(){this._keep=true;this._launch();};
+self._lastResult=Date.now();clearInterval(self._watch);self._watch=setInterval(function(){if(!self._keep){clearInterval(self._watch);return;}if(Date.now()-self._lastResult>10000){self._lastResult=Date.now();try{r.abort();}catch(e){}}},2000);try{r.start();if(self.onstart)self.onstart();}catch(e){self._timer=setTimeout(function(){self._launch();},700);}};
+WrappedSR.prototype.start=function(){this._keep=true;var self=this;
+if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){navigator.mediaDevices.getUserMedia({audio:{autoGainControl:true,noiseSuppression:true,echoCancellation:true}}).then(function(s){s.getTracks().forEach(function(tr){tr.stop();});if(self._keep)setTimeout(function(){self._launch();},250);}).catch(function(){if(self._keep)self._launch();});}
+else{this._launch();}};
 WrappedSR.prototype.stop=function(){this._keep=false;if(this._timer)clearTimeout(this._timer);if(this._real){try{this._real.stop();}catch(e){}}};
 WrappedSR.prototype.abort=function(){this._keep=false;if(this._timer)clearTimeout(this._timer);if(this._real){try{this._real.abort();}catch(e){}}};
 window.SpeechRecognition=WrappedSR;window.webkitSpeechRecognition=WrappedSR;})();
