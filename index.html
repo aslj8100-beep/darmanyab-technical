@@ -6798,6 +6798,81 @@ document.querySelectorAll('button[data-act="photo"]').forEach(function(photoBtn)
   },350);
 })();
 <\/script>
-</body>
+
+  <script id="dy-ai-stage2-fast">
+(function(){
+  var lastVal='',stableSince=0,lastCmd='';
+  function norm(s){return String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').replace(/\s+/g,' ').trim();}
+  function parse(q){
+    var n=norm(q);
+    if(/^(ببند|بستن|داشبورد|برگرد به داشبورد|برو به داشبورد)$/.test(n))return{kind:'close'};
+    if(/^(خروج|خارج شو|از حساب خارج شو|از اپ خارج شو)$/.test(n))return{kind:'logout'};
+    if(/^(برگرد|بازگشت|برگرد عقب)$/.test(n))return{kind:'back'};
+    var m=n.match(/^(?:باز کن|بازکن|برو به|برو|نشان بده|نشون بده|بیار|اجرا کن)\s+(.+)$/);
+    if(m)return{kind:'open',target:m[1]};
+    m=n.match(/^(.+?)\s+(?:را\s+)?(?:باز کن|بازکن|نشان بده|نشون بده)$/);
+    if(m)return{kind:'open',target:m[1]};
+    return null;
+  }
+  function msg(t){var e=document.getElementById('dy-ai-msg');if(e)e.textContent=t;}
+  function stopMic(){
+    var m=document.getElementById('dy-ai-mic');
+    if(m&&m.classList.contains('dy-ai-listening'))m.click();
+  }
+  function outsideBtn(word){
+    var btns=document.querySelectorAll('button');
+    for(var i=0;i<btns.length;i++){
+      var b=btns[i];
+      if(b.closest&&b.closest('#dy-ai-backdrop'))continue;
+      var s=norm((b.getAttribute('aria-label')||'')+' '+(b.innerText||b.textContent||''));
+      if(s.indexOf(word)>=0)return b;
+    }
+    return null;
+  }
+  function closePanel(){
+    var c=document.getElementById('dy-ai-close');
+    if(c)c.click();
+  }
+  function execute(cmd,input){
+    stopMic();
+    if(cmd.kind==='close'){input.value='';msg('چشم، می‌بندم');setTimeout(closePanel,200);return;}
+    if(cmd.kind==='logout'||cmd.kind==='back'){
+      var btn=outsideBtn(cmd.kind==='logout'?'خروج':'بازگشت');
+      input.value='';
+      if(btn){msg(cmd.kind==='logout'?'در حال خروج…':'برمی‌گردم');closePanel();setTimeout(function(){btn.click();},100);}
+      else msg(cmd.kind==='logout'?'دکمه خروج در این صفحه پیدا نشد':'دکمه بازگشت در این صفحه پیدا نشد');
+      return;
+    }
+    var target=cmd.target.replace(/اس او پی/g,'SOP').replace(/پی ام/g,'PM');
+    msg('دستور را گرفتم…');
+    input.value=target;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    setTimeout(function(){
+      var card=document.querySelector('#dy-ai-results .dy-ai-card');
+      if(card){
+        var t=card.querySelector('.dy-ai-card-title');
+        msg('در حال باز کردن «'+(t?t.textContent.trim():target)+'»…');
+        setTimeout(function(){card.click();},250);
+      }else{
+        msg('«'+target+'» در اطلاعات اپ پیدا نشد؛ نام بخش را بگو، مثل SOP تجهیزات یا برنامه PM');
+      }
+    },350);
+  }
+  setInterval(function(){
+    var input=document.getElementById('dy-ai-input');
+    if(!input)return;
+    var v=input.value.trim();
+    if(v!==lastVal){lastVal=v;stableSince=Date.now();return;}
+    if(!v){lastCmd='';return;}
+    if(v===lastCmd)return;
+    if(Date.now()-stableSince<450)return;
+    var cmd=parse(v);
+    if(!cmd)return;
+    lastCmd=v;
+    execute(cmd,input);
+  },200);
+})();
+<\/script>
+  </body>
 </html>
 
