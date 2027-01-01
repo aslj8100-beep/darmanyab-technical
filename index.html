@@ -6693,6 +6693,23 @@ document.querySelectorAll('button[data-act="photo"]').forEach(function(photoBtn)
 </script>
 
 <style id="dy-perf-style">.card-list>*{content-visibility:visible;filter:none!important}.card-list .nb{filter:none!important}.card-list .inner{background:linear-gradient(165deg,#F4FCFF,#DCEFFF)!important}</style>
+
+  <script id="dy-ai-fix4">
+(function(){
+  function fix(){
+    var b=document.getElementById('dy-ai-backdrop');
+    if(b&&!b.hasAttribute('data-dy-mic-panel'))b.setAttribute('data-dy-mic-panel','1');
+    var m=document.getElementById('dy-ai-mic');
+    if(m)m.querySelectorAll('span,small,div').forEach(function(e){
+      if(e.textContent.trim()==='بگو')e.remove();
+    });
+    var v=document.getElementById('dy-ai-ver');
+    if(v&&v.textContent!=='v0101-ai4')v.textContent='v0101-ai4';
+  }
+  new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});
+  fix();
+})();
+</script>
 </body>
 </html>
 
