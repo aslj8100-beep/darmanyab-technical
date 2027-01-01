@@ -6994,6 +6994,142 @@ document.querySelectorAll('button[data-act="photo"]').forEach(function(photoBtn)
   },150);
 })();
 <\/script>
+
+<script id="dy-ai-stage3-fix">
+(function(){
+  var lastVal='',stableSince=0,lastCmd='';
+  function norm(s){return String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').replace(/\s+/g,' ').trim();}
+  function msg(t){var e=document.getElementById('dy-ai-msg');if(e)e.textContent=t;}
+  function stopMic(){var m=document.getElementById('dy-ai-mic');if(m&&m.classList.contains('dy-ai-listening'))m.click();}
+  function toast(t){
+    var old=document.getElementById('dy-ai-toast');if(old)old.remove();
+    var d=document.createElement('div');d.id='dy-ai-toast';d.textContent=t;
+    d.style.cssText='position:fixed;right:16px;left:16px;bottom:92px;z-index:99999;background:linear-gradient(180deg,#0057C8,#003087);color:#fff;font-family:inherit;font-size:15px;font-weight:900;line-height:1.9;text-align:center;padding:12px 16px;border-radius:16px;box-shadow:0 10px 28px rgba(0,48,135,.45)';
+    document.body.appendChild(d);
+    setTimeout(function(){if(d.parentNode)d.remove();},4500);
+  }
+  function setValue(el,val){
+    var proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
+    var setter=Object.getOwnPropertyDescriptor(proto,'value');
+    if(setter&&setter.set)setter.set.call(el,val);else el.value=val;
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  function visible(el){return !!(el&&(el.offsetWidth||el.offsetHeight||el.getClientRects().length));}
+  function findField(){
+    var labels=document.querySelectorAll('label');
+    for(var i=0;i<labels.length;i++){
+      if(norm(labels[i].textContent).indexOf('شرح کار')>=0){
+        var f=labels[i].htmlFor?document.getElementById(labels[i].htmlFor):null;
+        if(f&&visible(f))return f;
+        var inner=labels[i].querySelector('textarea')||labels[i].querySelector('input');
+        if(inner&&visible(inner))return inner;
+        var box=labels[i].parentElement;
+        for(var k=0;k<3&&box;k++){
+          var cand=box.querySelector('textarea')||box.querySelector('input[type="text"],input:not([type])');
+          if(cand&&visible(cand))return cand;
+          box=box.parentElement;
+        }
+      }
+    }
+    var fields=document.querySelectorAll('textarea,input[type="text"],input:not([type])');
+    var best=null,bestScore=0;
+    fields.forEach(function(el){
+      if(!visible(el)||el.id==='dy-ai-input')return;
+      var s=norm((el.placeholder||'')+' '+(el.getAttribute('aria-label')||'')+' '+(el.id||'')+' '+(el.name||''));
+      var score=el.tagName==='TEXTAREA'?5:0;
+      if(s.indexOf('شرح')>=0)score+=50;
+      if(s.indexOf('کار انجام')>=0)score+=40;
+      if(s.indexOf('توضیح')>=0)score+=20;
+      if(score>bestScore){bestScore=score;best=el;}
+    });
+    return best;
+  }
+  function fillActivity(text,tries){
+    var field=findField();
+    if(field){
+      var old=field.value?field.value.trim():'';
+      var val=old&&old.indexOf(text)<0?old+' '+text:text;
+      setValue(field,val);field.focus();
+      field.scrollIntoView({behavior:'smooth',block:'center'});
+      toast('متن در «شرح کار انجام شده» نوشته شد؛ ساعت و بقیه موارد را چک کن و ثبت را بزن');
+      return;
+    }
+    if(tries>0)setTimeout(function(){fillActivity(text,tries-1);},300);
+    else toast('کادر «شرح کار انجام شده» پیدا نشد؛ خودت وارد ثبت فعالیت روزانه شو و دوباره بگو');
+  }
+  function openActivity(text){
+    stopMic();
+    var input=document.getElementById('dy-ai-input');
+    if(input)input.value='';
+    msg('دستور را گرفتم؛ در حال رفتن به ثبت فعالیت روزانه…');
+    var btn=null,fallback=null;
+    var btns=document.querySelectorAll('button,[role="button"],a');
+    for(var i=0;i<btns.length;i++){
+      var b=btns[i];
+      if(b.closest&&b.closest('#dy-ai-backdrop'))continue;
+      var s=norm(b.innerText||b.textContent||'');
+      if(b.getAttribute('data-menu-key')==='activity'||b.getAttribute('data-nav-key')==='activity'||s.indexOf('ثبت فعالیت')>=0){
+        if(visible(b)){btn=b;break;}
+        if(!fallback)fallback=b;
+      }
+    }
+    if(!btn)btn=fallback;
+    var close=document.getElementById('dy-ai-close');
+    if(close)close.click();
+    if(btn)setTimeout(function(){btn.click();fillActivity(text,16);},200);
+    else fillActivity(text,16);
+  }
+  function parse(q){
+    var n=norm(q);
+    if(/(اصلاح کن|آخرین کلمه را پاک کن|کلمه آخر را پاک کن)$/.test(n))return{kind:'fix'};
+    if(/(^|\s)(پاک کن|همه را پاک کن|خالی کن)$/.test(n))return{kind:'clear'};
+    var m=n.match(/(?:ثبت فعالیت\s*(?:ها|های)?|فعالیت ثبت کن|گزارش بنویس|شرح کار بنویس)[:،]?\s+(.+)$/);
+    if(m){
+      var text=m[1].trim().replace(/^(را|رو|کن)\s+/,'');
+      if(text.length>=2)return{kind:'activity',text:text};
+    }
+    return null;
+  }
+  function setVer(){
+    var v=document.getElementById('dy-ai-ver');
+    if(v){
+      var cs=getComputedStyle(v);
+      v.style.cssText='font-size:'+cs.fontSize+';color:'+cs.color+';text-align:'+cs.textAlign+';margin-top:'+cs.marginTop+';opacity:'+cs.opacity;
+      v.id='dy-ai-ver5';
+      v.textContent='v0101-ai5';
+    }
+  }
+  new MutationObserver(setVer).observe(document.documentElement,{childList:true,subtree:true});
+  setVer();
+  setInterval(function(){
+    var input=document.getElementById('dy-ai-input');if(!input)return;
+    var v=input.value.trim();
+    if(v!==lastVal){lastVal=v;stableSince=Date.now();return;}
+    if(!v){lastCmd='';return;}
+    if(v===lastCmd)return;
+    if(Date.now()-stableSince<300)return;
+    var cmd=parse(v);if(!cmd)return;
+    lastCmd=v;
+    if(cmd.kind==='clear'){
+      stopMic();input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));msg('پاک شد');
+      [300,700].forEach(function(ms){setTimeout(function(){if(/(پاک کن|خالی کن)$/.test(norm(input.value))){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));}},ms);});
+      return;
+    }
+    if(cmd.kind==='fix'){
+      stopMic();
+      var base=norm(v).replace(/(اصلاح کن|آخرین کلمه را پاک کن|کلمه آخر را پاک کن)$/,'').trim();
+      var words=base.split(' ').filter(Boolean);words.pop();
+      input.value=words.join(' ');
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      msg('آخرین کلمه پاک شد');
+      return;
+    }
+    if(cmd.kind==='activity')openActivity(cmd.text);
+  },120);
+})();
+<\/script>
+  
   </body>
 </html>
 
